@@ -59,6 +59,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 | [docs/06-部署与运维手册.md](docs/06-部署与运维手册.md) | 本地运行、Docker HTTPS预案、备份/恢复 |
 | [docs/07-安全编码与评审记录.md](docs/07-安全编码与评审记录.md) | 自查与待小组交叉评审项 |
 | [docs/08-答辩提纲.md](docs/08-答辩提纲.md) | 11分钟展示+4分钟问答建议 |
+| [docs/09-四人小组后续分工.md](docs/09-四人小组后续分工.md) | 组长与三名成员的具体任务、交付物、交叉评审和两周推进安排 |
 | docs/uml、docs/img、docs/threat | 9张PlantUML源码及PNG、180条候选与12条定稿威胁 |
 | src/config、src/campus、src/templates、src/static | 配置、业务代码、迁移、页面和本地资源 |
 | test | 46项Django用例、浏览器脚本和实际报告 |
