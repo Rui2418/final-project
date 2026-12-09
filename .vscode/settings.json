@@ -1,0 +1,10 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "files.encoding": "utf8",
+  "plantuml.render": "Local",
+  "plantuml.args": ["-Playout=smetana"],
+  "plantuml.diagramsRoot": "docs/uml",
+  "plantuml.exportOutDir": "docs/img",
+  "plantuml.exportSubfolder": false,
+  "plantuml.previewFileType": "png"
+}

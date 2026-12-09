@@ -1,0 +1,16 @@
+@startuml
+!pragma layout smetana
+title 图8 认领申请状态机
+state "待审核 pending" as Pending
+state "待交接 approved" as Approved
+state "已驳回 rejected" as Rejected
+state "已完成 completed" as Completed
+[*] --> Pending : 已核验学生提交有效凭证
+Pending --> Approved : 管理员非自审\n物品open且无其他通过申请
+Pending --> Rejected : 管理员驳回并填写原因\n或物品撤回/他人已完成归还
+Approved --> Completed : 本申请人确认实际收到\n事务将Item改为returned
+Rejected --> [*]
+Completed --> [*]
+note right of Pending : 禁止直接到completed\n所有写操作需POST与CSRF
+note right of Approved : 一物最多一条approved/completed\n不允许重复审核或撤回物品
+@enduml

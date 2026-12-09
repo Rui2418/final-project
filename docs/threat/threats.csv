@@ -1,0 +1,13 @@
+﻿编号,数据流图元素,威胁类型,场景描述,风险等级,对策,落地位置,状态,验证用例
+T-01,学生→P1登录凭据,S/D,猜测口令或多次尝试登录,高,账号/IP摘要键5次失败锁10分钟,services.login_failed、views.login_view,本地自动回归通过；分布式压力未测,S06
+T-02,P1→D1用户与会话,S/I,窃取明文口令或固定会话,高,Django PBKDF2、login会话轮换、HttpOnly,settings.py、views.login_view,框架机制与配置落地，TLS上线待验,F06/F25、部署检查
+T-03,D3→P3私密凭证,I,改URL读取他人认领证据,高,申请人/发布者过滤与管理员授权,views.claim_detail,自动回归通过,S01/S11
+T-04,管理员→P5角色信息,E,学生提交role=admin或直接进后台,高,注册白名单、服务端RBAC,forms.RegisterForm、views.role_required,自动回归通过,S02/S10
+T-05,P2/P4→浏览器物品/公告,T/I,写入脚本窃取身份,中,模板默认转义、纯文本、CSP,templates、middleware.py,自动回归通过,S04
+T-06,P2→D2检索词,T/I,拼接检索或用户名注入SQL,高,仅ORM和authenticate,views.home/login_view,自动回归通过,S03
+T-07,浏览器→P3审批与完成,T,跨站诱导已登录用户确认领取,高,全局CSRF、POST,settings.MIDDLEWARE、views.claim_*,自动回归通过,S05/S14
+T-08,P6→D6校园核验,S/E,伪造认证、自审、重复校园编号,高,人工核验、自审拒绝、已核验号唯一、发布前检查,views.verification_review/item_create,访问/约束测试通过；线下真实性依赖人员,S08/S12/S15
+T-09,P3→D3/D2认领与状态,T,pending直接完成、一物多领,高,状态校验、事务、条件唯一,views.claim_review/complete、Claim.Meta,顺序竞争回归通过；高并发待测,S07/S09
+T-10,全部过程→D4审计,R,审核者否认操作、凭证进入日志,中,关键事件记操作者/时间/IP/对象，应用无改删,services.audit,自动回归通过；非防篡改日志,F22/S17
+T-11,HTTPS会话/配置,I/E,生产DEBUG泄漏或密钥入库,高,环境密钥、拒绝缺密钥启动、HTTPS/Secure/HSTS,config.settings、release/nginx.conf,静态配置检查通过；真实部署待验,check --deploy
+T-12,学生→P2发布/搜索,D,巨大输入、海量查询消耗资源,中,1MiB请求体、字段长度、分页、检索100字符,settings、forms、views.home,已实现基本限制；全站限流/负载测试待补,配置与代码走查

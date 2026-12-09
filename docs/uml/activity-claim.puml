@@ -1,0 +1,43 @@
+@startuml
+!pragma layout smetana
+title 图2 认领业务活动图
+|申请人|
+start
+:登录并完成校园身份核验;
+:选择他人发布的招领物品;
+:填写私密凭证;
+|平台|
+if (CSRF、权限、字段和状态有效?) then (是)
+ :事务保存pending申请;
+ :记录claim.created审计;
+else (否)
+ :提示错误且不修改业务数据;
+ stop
+endif
+|服务站管理员|
+:核对凭证与线下证件;
+if (本人申请?) then (是)
+ :拒绝自审;
+ stop
+endif
+if (认领依据一致?) then (通过)
+ |平台|
+ :校验尚无其他通过申请;
+ :状态approved，写审核人及审计;
+ |申请人|
+ :前往服务站线下领取;
+ :实际收到物品后POST确认;
+ |平台|
+ :核对申请人、approved及物品open;
+ :事务改申请completed、物品returned;
+ :关闭其他pending申请并记录审计;
+else (驳回)
+ |服务站管理员|
+ :填写驳回原因;
+ |平台|
+ :状态rejected并记录审计;
+endif
+|申请人|
+:查看处理结果;
+stop
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图5 演示部署预案（尚未上线）
+node "客户端" as Client {
+ artifact "浏览器" as Browser
+}
+rectangle "Docker主机信任边界" {
+ node "Nginx反向代理\n公开80/443" as Proxy {
+  artifact "HTTPS / TLS证书\nHTTP重定向HTTPS" as TLS
+ }
+ node "app容器（非root）\n不映射主机8000端口" as App {
+  artifact "Waitress:8000" as WSGI
+  artifact "Django / DEBUG=False\n环境密钥" as Django
+ }
+ database "app_data卷\nSQLite数据库 / 私密数据" as Data
+ folder "static_data只读静态卷" as Static
+}
+node "运维备份位置（需配置权限）" as Backup
+Browser --> Proxy : HTTPS:443
+Proxy --> WSGI : 内部HTTP:8000\n覆盖转发协议头
+WSGI --> Django
+Django --> Data : ORM
+Proxy --> Static : 只读静态文件
+Data ..> Backup : 一致性备份 / 恢复演练
+note bottom of App : 本地开发使用runserver + SQLite\n不对公网开放；生产按部署手册配置
+@enduml

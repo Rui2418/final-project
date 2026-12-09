@@ -1,0 +1,40 @@
+@startuml
+!pragma layout smetana
+title 图7 登录认证与安全机制
+actor "用户" as U
+participant "CsrfViewMiddleware" as CSRF
+participant "views.login_view" as V
+participant "services\n限流" as S
+participant "Django Auth" as Auth
+database "SQLite" as DB
+U -> CSRF : POST账号/口令+CSRF Token
+CSRF -> CSRF : 校验Token
+alt Token无效
+ CSRF --> U : 403
+else Token有效
+ CSRF -> V : 认证请求
+ V -> S : is_locked(账号键,IP键)
+ S -> DB : 查询locked_until
+ alt 正在锁定
+  V -> DB : audit(login.blocked)
+  V --> U : 统一失败提示
+ else 未锁定
+  V -> Auth : authenticate(username,password)
+  Auth -> DB : ORM查询用户
+  DB --> Auth : PBKDF2哈希
+  Auth -> Auth : 校验哈希与is_active
+  alt 成功
+   Auth --> V : User
+   V -> Auth : login(request,user)
+   Auth -> DB : 更新/轮换Session
+   V -> DB : 清账号失败键并写login.success
+   V --> U : 重定向首页 / HttpOnly Cookie
+  else 失败
+   V -> S : login_failed(keys)
+   S -> DB : 事务递增，达到5次锁10分钟
+   V -> DB : audit(login.failed)，不记录密码
+   V --> U : 统一失败提示
+  end
+ end
+end
+@enduml

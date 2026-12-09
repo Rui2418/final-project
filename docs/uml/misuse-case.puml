@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图3 滥用用例与安全对策
+actor "攻击者" as Attacker
+rectangle "拾光平台" {
+ usecase "登录" as Login
+ usecase "读取认领凭证/管理角色" as Access
+ usecase "发布与检索内容" as Content
+ usecase "校园身份核验" as Verify
+ usecase "认领审批与确认" as Claim
+ usecase "查询操作历史" as Audit
+ usecase "MU-01 暴力破解" as M1 <<misuse>>
+ usecase "MU-02 越权读凭证/提权" as M2 <<misuse>>
+ usecase "MU-03 SQL/XSS注入" as M3 <<misuse>>
+ usecase "MU-04 伪造身份/自审" as M4 <<misuse>>
+ usecase "MU-05 跳过审批/重复领取" as M5 <<misuse>>
+ usecase "MU-06 否认审核操作" as M6 <<misuse>>
+}
+Attacker -- M1
+Attacker -- M2
+Attacker -- M3
+Attacker -- M4
+Attacker -- M5
+Attacker -- M6
+M1 ..> Login : <<threatens>>
+M2 ..> Access : <<threatens>>
+M3 ..> Content : <<threatens>>
+M4 ..> Verify : <<threatens>>
+M5 ..> Claim : <<threatens>>
+M6 ..> Audit : <<threatens>>
+note right of M1 : SEC-01：5次失败锁10分钟\nSEC-02：哈希口令与会话更新
+note right of M2 : SEC-03/04：对象过滤、RBAC、注册字段白名单
+note right of M3 : SEC-05/06：自动转义+CSP+ORM
+note right of M4 : SEC-08：人工核验、禁止自审、校园编号唯一
+note right of M5 : SEC-07/09：CSRF、合法状态校验、条件唯一约束
+note right of M6 : SEC-10：关键操作审计，无业务改删接口
+@enduml

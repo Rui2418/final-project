@@ -1,0 +1,10 @@
+.git
+.venv
+db.sqlite3*
+.local-secret
+.demo-accounts.txt
+test/browser-artifacts
+release/certs
+release/.env
+release/backups
+__pycache__

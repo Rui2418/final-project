@@ -1,0 +1,80 @@
+Found 46 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: auth, campus, contenttypes, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying campus.0001_initial... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+test_F01_home_public (test.test_platform.PlatformTests.test_F01_home_public) ... ok
+test_F02_search_title (test.test_platform.PlatformTests.test_F02_search_title) ... ok
+test_F03_filter_kind (test.test_platform.PlatformTests.test_F03_filter_kind) ... ok
+test_F04_filter_category (test.test_platform.PlatformTests.test_F04_filter_category) ... ok
+test_F05_item_detail (test.test_platform.PlatformTests.test_F05_item_detail) ... ok
+test_F06_login (test.test_platform.PlatformTests.test_F06_login) ... ok
+test_F07_logout (test.test_platform.PlatformTests.test_F07_logout) ... ok
+test_F08_registration (test.test_platform.PlatformTests.test_F08_registration) ... ok
+test_F09_create_item (test.test_platform.PlatformTests.test_F09_create_item) ... ok
+test_F10_future_date_rejected (test.test_platform.PlatformTests.test_F10_future_date_rejected) ... ok
+test_F11_withdraw (test.test_platform.PlatformTests.test_F11_withdraw) ... ok
+test_F12_submit_claim (test.test_platform.PlatformTests.test_F12_submit_claim) ... ok
+test_F13_duplicate_claim_rejected (test.test_platform.PlatformTests.test_F13_duplicate_claim_rejected) ... ok
+test_F14_approve_claim (test.test_platform.PlatformTests.test_F14_approve_claim) ... ok
+test_F15_reject_requires_reason (test.test_platform.PlatformTests.test_F15_reject_requires_reason) ... ok
+test_F16_complete_claim (test.test_platform.PlatformTests.test_F16_complete_claim) ... ok
+test_F17_verification_submit (test.test_platform.PlatformTests.test_F17_verification_submit) ... ok
+test_F18_verification_approve (test.test_platform.PlatformTests.test_F18_verification_approve) ... ok
+test_F19_notice_publish (test.test_platform.PlatformTests.test_F19_notice_publish) ... ok
+test_F20_notice_withdraw (test.test_platform.PlatformTests.test_F20_notice_withdraw) ... ok
+test_F21_create_department (test.test_platform.PlatformTests.test_F21_create_department) ... ok
+test_F22_role_change_audited (test.test_platform.PlatformTests.test_F22_role_change_audited) ... ok
+test_F23_leave_submit (test.test_platform.PlatformTests.test_F23_leave_submit) ... ok
+test_F24_leave_review (test.test_platform.PlatformTests.test_F24_leave_review) ... ok
+test_F25_password_change (test.test_platform.PlatformTests.test_F25_password_change) ... ok
+test_F26_mine_scoped (test.test_platform.PlatformTests.test_F26_mine_scoped) ... ok
+test_F27_manager_pages_render (test.test_platform.PlatformTests.test_F27_manager_pages_render) ... ok
+test_S01_horizontal_claim_access (test.test_platform.PlatformTests.test_S01_horizontal_claim_access) ... ok
+test_S02_vertical_privilege (test.test_platform.PlatformTests.test_S02_vertical_privilege) ... ok
+test_S03_injection_search (test.test_platform.PlatformTests.test_S03_injection_search) ... ok
+test_S04_stored_xss (test.test_platform.PlatformTests.test_S04_stored_xss) ... ok
+test_S05_csrf (test.test_platform.PlatformTests.test_S05_csrf) ... ok
+test_S06_lockout (test.test_platform.PlatformTests.test_S06_lockout) ... ok
+test_S07_illegal_transition (test.test_platform.PlatformTests.test_S07_illegal_transition) ... ok
+test_S08_self_review (test.test_platform.PlatformTests.test_S08_self_review) ... ok
+test_S09_second_approval (test.test_platform.PlatformTests.test_S09_second_approval) ... ok
+test_S10_registration_no_privilege_escalation (test.test_platform.PlatformTests.test_S10_registration_no_privilege_escalation) ... ok
+test_S11_public_evidence_hidden (test.test_platform.PlatformTests.test_S11_public_evidence_hidden) ... ok
+test_S12_unverified_publish_blocked (test.test_platform.PlatformTests.test_S12_unverified_publish_blocked) ... ok
+test_S13_wrong_owner_withdraw (test.test_platform.PlatformTests.test_S13_wrong_owner_withdraw) ... ok
+test_S14_get_does_not_mutate (test.test_platform.PlatformTests.test_S14_get_does_not_mutate) ... ok
+test_S15_duplicate_campus_id (test.test_platform.PlatformTests.test_S15_duplicate_campus_id) ... ok
+test_S16_leave_privacy_and_self_review (test.test_platform.PlatformTests.test_S16_leave_privacy_and_self_review) ... ok
+test_S17_audit_omits_evidence (test.test_platform.PlatformTests.test_S17_audit_omits_evidence) ... ok
+test_S18_untrusted_forwarded_ip_ignored (test.test_platform.PlatformTests.test_S18_untrusted_forwarded_ip_ignored) ... ok
+test_S19_trusted_proxy_client_ip (test.test_platform.PlatformTests.test_S19_trusted_proxy_client_ip) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 17.618s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+

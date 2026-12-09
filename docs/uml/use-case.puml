@@ -1,0 +1,49 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图1 校园失物招领用例图
+actor "访客" as Guest
+actor "学生" as Student
+actor "服务站管理员" as Staff
+actor "系统管理员" as Admin
+Student --|> Guest
+Staff --|> Student
+Admin --|> Staff
+rectangle "拾光平台" {
+ usecase "注册/登录/修改密码\nFR-01" as Login
+ usecase "浏览与检索物品\nFR-02" as Browse
+ usecase "发布/撤回信息\nFR-03/04" as Publish
+ usecase "提交认领凭证\nFR-05" as Claim
+ usecase "审核认领\nFR-06" as Review
+ usecase "确认收取\nFR-07" as Complete
+ usecase "申请校园身份核验\nFR-08" as Verify
+ usecase "人工审核校园身份" as VerifyReview
+ usecase "查询本人记录\nFR-09" as Mine
+ usecase "维护组织/角色权限\nFR-10" as Org
+ usecase "浏览公告\nFR-11" as Notice
+ usecase "发布/撤回公告" as NoticeWrite
+ usecase "申请领取请假\nFR-12" as Leave
+ usecase "审批领取请假" as LeaveReview
+ usecase "查询审计\nFR-13" as Audit
+ usecase "校验登录与权限" as Auth
+}
+Guest -- Login
+Guest -- Browse
+Guest -- Notice
+Student -- Publish
+Student -- Claim
+Student -- Complete
+Student -- Verify
+Student -- Mine
+Student -- Leave
+Staff -- Review
+Staff -- VerifyReview
+Staff -- NoticeWrite
+Staff -- LeaveReview
+Admin -- Org
+Admin -- Audit
+Claim ..> Auth : <<include>>
+Review ..> Auth : <<include>>
+Complete ..> Auth : <<include>>
+note bottom of Review : 禁止本人审核；同物品最多一个通过申请
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图4 逻辑组件与代码映射（单一campus app）
+actor "浏览器" as Browser
+package "Django应用" {
+ component "安全中间件\nconfig.settings / campus.middleware" as Middleware
+ component "认证与会话\nviews.login_view / register" as Auth
+ component "物品与认领\nviews.item_* / claim_*" as Items
+ component "身份与领取请假\nviews.verification_* / leave_*" as Verify
+ component "组织与公告\nviews.organization / notice_*" as Management
+ component "输入验证\nforms.py" as Forms
+ component "审计与登录限流\nservices.py" as Services
+ component "数据访问与约束\nmodels.py / ORM" as ORM
+ component "服务端页面\ntemplates / static" as Templates
+}
+database "SQLite（本地/单实例演示）" as DB
+Browser --> Middleware : HTTP/HTTPS
+Middleware --> Auth
+Middleware --> Items
+Middleware --> Verify
+Middleware --> Management
+Auth --> Services
+Items --> Forms
+Items --> Services
+Verify --> Forms
+Verify --> Services
+Management --> Forms
+Management --> Services
+Auth --> ORM
+Items --> ORM
+Verify --> ORM
+Management --> ORM
+Services --> ORM
+ORM --> DB : 参数化查询
+Items --> Templates
+Auth --> Templates
+Templates --> Browser : 自动转义HTML
+@enduml

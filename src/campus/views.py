@@ -1,0 +1,384 @@
+from functools import wraps
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import Http404, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST, require_http_methods
+from .forms import (ClaimForm, DepartmentForm, ItemForm, LeaveForm, NoticeForm,
+                    RegisterForm, ReviewForm, UserRoleForm, VerificationForm)
+from .models import (AuditLog, Claim, Department, Item, LeaveRequest, LoginThrottle,
+                     Notice, User, Verification)
+from .services import audit, is_locked, login_failed, throttle_keys
+
+def role_required(admin=False):
+    def decorator(view):
+        @wraps(view)
+        @login_required
+        def wrapper(request, *args, **kwargs):
+            if (admin and request.user.role != User.Role.ADMIN) or (not admin and not request.user.is_manager):
+                return HttpResponseForbidden('当前账号没有此操作权限。')
+            return view(request, *args, **kwargs)
+        return wrapper
+    return decorator
+
+def form_page(request, form, title, subtitle='', button='保存', **extra):
+    return render(request, 'campus/form.html', {'form': form, 'title': title, 'subtitle': subtitle, 'button': button, **extra})
+
+def home(request):
+    items = Item.objects.exclude(status=Item.Status.WITHDRAWN).select_related('publisher')
+    query = request.GET.get('q', '').strip()[:100]
+    kind = request.GET.get('kind', '')
+    category = request.GET.get('category', '')
+    status = request.GET.get('status', '')
+    if query:
+        items = items.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))
+    if kind in Item.Kind.values:
+        items = items.filter(kind=kind)
+    if category in Item.Category.values:
+        items = items.filter(category=category)
+    if status in [Item.Status.OPEN, Item.Status.RETURNED]:
+        items = items.filter(status=status)
+    stats = {
+        'open': Item.objects.filter(status='open').count(),
+        'returned': Item.objects.filter(status='returned').count(),
+        'verified': User.objects.filter(verified=True, is_active=True).count(),
+    }
+    return render(request, 'campus/home.html', {
+        'page': Paginator(items, 9).get_page(request.GET.get('page')),
+        'q': query, 'kind': kind, 'category': category, 'status': status,
+        'categories': Item.Category.choices, 'stats': stats,
+        'notices': Notice.objects.filter(published=True)[:3],
+    })
+
+@require_http_methods(['GET', 'POST'])
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+    error = ''
+    if request.method == 'POST':
+        username = request.POST.get('username', '')[:150].strip()
+        password = request.POST.get('password', '')[:1024]
+        keys = throttle_keys(request, username)
+        if is_locked(keys):
+            error = '暂时无法登录，请核对账号密码或在 10 分钟后重试。'
+            audit(request, 'login.blocked')
+        else:
+            user = authenticate(request, username=username, password=password)
+            if user is not None:
+                login(request, user)
+                LoginThrottle.objects.filter(key=keys[0]).delete()
+                audit(request, 'login.success')
+                return redirect('home')
+            login_failed(keys)
+            audit(request, 'login.failed')
+            error = '暂时无法登录，请核对账号密码或在 10 分钟后重试。'
+    return render(request, 'campus/login.html', {'error': error})
+
+@require_http_methods(['GET', 'POST'])
+def register(request):
+    form = RegisterForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            login(request, user)
+            audit(request, 'account.register', user.pk)
+        messages.success(request, '注册成功。完成校园身份审核后即可发布和认领物品。')
+        return redirect('verification')
+    return form_page(request, form, '加入拾光', '创建账号，让遗失的美好重新相遇。', '创建账号')
+
+@login_required
+@require_POST
+def logout_view(request):
+    audit(request, 'logout')
+    logout(request)
+    return redirect('home')
+
+@login_required
+def password_change(request):
+    form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            update_session_auth_hash(request, user)
+            audit(request, 'password.changed')
+        messages.success(request, '密码已更新。')
+        return redirect('mine')
+    return form_page(request, form, '修改密码', '请使用独立且不易猜测的密码。', '更新密码')
+
+@login_required
+def item_create(request):
+    if not request.user.verified:
+        messages.info(request, '请先完成校园身份审核。')
+        return redirect('verification')
+    form = ItemForm(request.POST or None, initial={'kind': request.GET.get('kind', 'found'), 'happened_on': timezone.localdate()})
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            item = form.save(commit=False)
+            item.publisher = request.user
+            item.save()
+            audit(request, 'item.created', item.pk)
+        messages.success(request, '发布成功，谢谢你为校园传递善意。')
+        return redirect('item_detail', pk=item.pk)
+    return form_page(request, form, '发布一份寻找', '请勿公开完整学号、手机号码、证件号码或用于认领的私密细节。', '确认发布')
+
+def item_detail(request, pk):
+    item = get_object_or_404(Item.objects.select_related('publisher'), pk=pk)
+    user = request.user
+    if item.status == 'withdrawn' and not (user.is_authenticated and (item.publisher_id == user.pk or user.is_manager)):
+        raise Http404
+    my_claim = item.claims.filter(applicant=user).first() if user.is_authenticated else None
+    claims = item.claims.select_related('applicant') if user.is_authenticated and (user.pk == item.publisher_id or user.is_manager) else []
+    return render(request, 'campus/item_detail.html', {'item': item, 'claim_form': ClaimForm(), 'my_claim': my_claim, 'claims': claims})
+
+@login_required
+@require_POST
+def item_withdraw(request, pk):
+    with transaction.atomic():
+        item = get_object_or_404(Item.objects.select_for_update().filter(publisher=request.user), pk=pk)
+        if item.status != 'open' or item.claims.filter(status='approved').exists():
+            messages.error(request, '当前状态不允许撤回，请先完成已有交接。')
+        else:
+            item.status = 'withdrawn'
+            item.save(update_fields=['status'])
+            item.claims.filter(status='pending').update(status='rejected', review_note='发布者已撤回信息')
+            audit(request, 'item.withdrawn', item.pk)
+            messages.success(request, '信息已撤回。')
+    return redirect('mine')
+
+@login_required
+@require_POST
+def claim_create(request, pk):
+    if not request.user.verified:
+        return redirect('verification')
+    form = ClaimForm(request.POST)
+    item = get_object_or_404(Item, pk=pk, status='open', kind='found')
+    if item.publisher_id == request.user.pk:
+        return HttpResponseForbidden('不能认领自己发布的物品。')
+    if form.is_valid():
+        try:
+            with transaction.atomic():
+                item = Item.objects.select_for_update().get(pk=pk)
+                if item.status != 'open' or item.claims.filter(status='approved').exists():
+                    messages.error(request, '该物品已进入交接，暂不能认领。')
+                    return redirect('item_detail', pk=pk)
+                claim = form.save(commit=False)
+                claim.item = item
+                claim.applicant = request.user
+                claim.save()
+                audit(request, 'claim.created', claim.pk)
+            messages.success(request, '认领申请已提交，凭证仅本人、发布者及服务管理员可见。')
+        except IntegrityError:
+            messages.error(request, '你已经提交过该物品的认领申请。')
+        return redirect('item_detail', pk=pk)
+    return form_page(request, form, '完善认领凭证', '请描述能证明物品归属的私密细节。', '提交申请')
+
+@login_required
+def claim_detail(request, pk):
+    claims = Claim.objects.select_related('item__publisher', 'applicant')
+    if not request.user.is_manager:
+        claims = claims.filter(Q(applicant=request.user) | Q(item__publisher=request.user))
+    claim = get_object_or_404(claims, pk=pk)
+    return render(request, 'campus/claim_detail.html', {'claim': claim, 'review_form': ReviewForm()})
+
+@role_required()
+@require_POST
+def claim_review(request, pk):
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return form_page(request, form, '审核认领', button='提交审核')
+    try:
+        with transaction.atomic():
+            # Lock parent first so all claims for one item share the same lock order.
+            item_id = get_object_or_404(Claim, pk=pk).item_id
+            item = Item.objects.select_for_update().get(pk=item_id)
+            claim = Claim.objects.select_for_update().get(pk=pk)
+            if claim.applicant_id == request.user.pk:
+                return HttpResponseForbidden('不能审核本人申请。')
+            if claim.status != 'pending' or item.status != 'open':
+                messages.error(request, '此申请已处理或物品已关闭。')
+            elif form.cleaned_data['decision'] == 'approve' and item.claims.filter(status='approved').exists():
+                messages.error(request, '该物品已有待交接申请。')
+            else:
+                claim.status = 'approved' if form.cleaned_data['decision'] == 'approve' else 'rejected'
+                claim.review_note = form.cleaned_data['note']
+                claim.reviewed_by = request.user
+                claim.save()
+                audit(request, 'claim.' + claim.status, claim.pk)
+                messages.success(request, '审核结果已保存。')
+    except IntegrityError:
+        messages.error(request, '该物品已有待交接申请，请刷新查看。')
+    return redirect('claim_detail', pk=pk)
+
+@login_required
+@require_POST
+def claim_complete(request, pk):
+    with transaction.atomic():
+        item_id = get_object_or_404(Claim.objects.filter(applicant=request.user), pk=pk).item_id
+        item = Item.objects.select_for_update().get(pk=item_id)
+        claim = Claim.objects.select_for_update().get(pk=pk, applicant=request.user)
+        if claim.status != 'approved' or item.status != 'open':
+            messages.error(request, '只有审核通过且尚未完成的认领可以确认收取。')
+        else:
+            claim.status = 'completed'
+            claim.save(update_fields=['status'])
+            item.status = 'returned'
+            item.save(update_fields=['status'])
+            item.claims.filter(status='pending').update(status='rejected', review_note='物品已完成归还')
+            audit(request, 'claim.completed', claim.pk)
+            messages.success(request, '已确认收取，这段寻找圆满结束。')
+    return redirect('claim_detail', pk=pk)
+
+@login_required
+def mine(request):
+    return render(request, 'campus/mine.html', {'items': request.user.items.all(), 'claims': request.user.claims.select_related('item')})
+
+@login_required
+def verification(request):
+    records = request.user.verifications.select_related('department')
+    pending = records.filter(status='pending').exists()
+    form = VerificationForm(request.POST or None)
+    if request.method == 'POST':
+        if request.user.verified or pending:
+            messages.info(request, '身份已通过或申请正在审核中，无需重复提交。')
+            return redirect('verification')
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    obj = form.save(commit=False)
+                    obj.user = request.user
+                    obj.save()
+                    audit(request, 'verification.submitted', obj.pk)
+                messages.success(request, '已提交，请携带校园证件到服务站核验。')
+                return redirect('verification')
+            except IntegrityError:
+                messages.error(request, '已有待处理申请，请刷新查看。')
+    return render(request, 'campus/verification.html', {'form': form, 'records': records, 'pending': pending})
+
+@role_required()
+def dashboard(request):
+    return render(request, 'campus/dashboard.html', {
+        'claims': Claim.objects.filter(status='pending').select_related('item', 'applicant'),
+        'verifications': Verification.objects.filter(status='pending').select_related('user', 'department'),
+        'leaves': LeaveRequest.objects.filter(status='pending').select_related('applicant'),
+    })
+
+@role_required()
+@require_POST
+def verification_review(request, pk):
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return form_page(request, form, '审核身份', button='提交审核')
+    try:
+        with transaction.atomic():
+            obj = get_object_or_404(Verification.objects.select_for_update(), pk=pk)
+            if obj.user_id == request.user.pk:
+                return HttpResponseForbidden('不能审核本人身份。')
+            if obj.status != 'pending':
+                messages.error(request, '该申请已经审核。')
+            else:
+                obj.status = 'approved' if form.cleaned_data['decision'] == 'approve' else 'rejected'
+                obj.review_note = form.cleaned_data['note']
+                obj.reviewed_by = request.user
+                obj.save()
+                if obj.status == 'approved':
+                    User.objects.filter(pk=obj.user_id).update(verified=True, department=obj.department)
+                audit(request, 'verification.' + obj.status, obj.pk)
+                messages.success(request, '身份审核已完成。')
+    except IntegrityError:
+        messages.error(request, '该校园编号已关联其他已认证账号，请人工核查。')
+    return redirect('dashboard')
+
+def notices(request):
+    return render(request, 'campus/notices.html', {'notices': Notice.objects.filter(published=True).select_related('author')})
+
+@role_required()
+def notice_create(request):
+    form = NoticeForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            notice = form.save(commit=False)
+            notice.author = request.user
+            notice.save()
+            audit(request, 'notice.published', notice.pk)
+        messages.success(request, '公告已发布。')
+        return redirect('notices')
+    return form_page(request, form, '发布校园公告', button='发布公告')
+
+@role_required()
+@require_POST
+def notice_withdraw(request, pk):
+    queryset = Notice.objects.all() if request.user.role == 'admin' else Notice.objects.filter(author=request.user)
+    with transaction.atomic():
+        obj = get_object_or_404(queryset, pk=pk)
+        obj.published = False
+        obj.save(update_fields=['published'])
+        audit(request, 'notice.withdrawn', obj.pk)
+    return redirect('notices')
+
+@role_required(admin=True)
+def organization(request):
+    form = DepartmentForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            obj = form.save()
+            audit(request, 'department.created', obj.pk)
+        return redirect('organization')
+    return render(request, 'campus/organization.html', {'departments': Department.objects.all(), 'users': User.objects.select_related('department'), 'form': form})
+
+@role_required(admin=True)
+def user_edit(request, pk):
+    obj = get_object_or_404(User, pk=pk)
+    if obj.pk == request.user.pk:
+        return HttpResponseForbidden('请由其他系统管理员变更本人角色和账号状态。')
+    form = UserRoleForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            form.save()
+            audit(request, 'user.permissions_changed', obj.pk)
+        messages.success(request, '用户权限已更新。')
+        return redirect('organization')
+    return form_page(request, form, '管理用户 · ' + obj.label, '角色变更立即影响后续请求，并记录到审计日志。')
+
+@role_required(admin=True)
+def audit_logs(request):
+    return render(request, 'campus/audit.html', {'page': Paginator(AuditLog.objects.select_related('actor'), 40).get_page(request.GET.get('page'))})
+
+@login_required
+def leaves(request):
+    form = LeaveForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            obj = form.save(commit=False)
+            obj.applicant = request.user
+            obj.save()
+            audit(request, 'leave.submitted', obj.pk)
+        messages.success(request, '领取请假申请已提交。')
+        return redirect('leaves')
+    return render(request, 'campus/leaves.html', {'form': form, 'leaves': request.user.leaves.all()})
+
+@role_required()
+@require_POST
+def leave_review(request, pk):
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return form_page(request, form, '审批请假', button='提交审批')
+    with transaction.atomic():
+        obj = get_object_or_404(LeaveRequest.objects.select_for_update(), pk=pk)
+        if obj.applicant_id == request.user.pk:
+            return HttpResponseForbidden('不能审批本人申请。')
+        if obj.status != 'pending':
+            messages.error(request, '此申请已经审批。')
+        else:
+            obj.status = 'approved' if form.cleaned_data['decision'] == 'approve' else 'rejected'
+            obj.review_note = form.cleaned_data['note']
+            obj.reviewed_by = request.user
+            obj.save()
+            audit(request, 'leave.' + obj.status, obj.pk)
+            messages.success(request, '请假审批已保存。')
+    return redirect('dashboard')

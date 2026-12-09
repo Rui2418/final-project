@@ -1,0 +1,63 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title 图9 拾光一层数据流图与信任边界
+skinparam rectangleBorderColor #7A8F69
+actor "访客/学生" as Student
+actor "服务站管理员" as Staff
+actor "系统管理员" as Admin
+rectangle "Django应用信任边界（所有外部输入不可信）" <<trust>> {
+ usecase "认证与会话\nP1" as P1
+ usecase "物品发布与检索\nP2" as P2
+ usecase "认领与交接\nP3" as P3
+ usecase "公告\nP4" as P4
+ usecase "组织与权限\nP5" as P5
+ usecase "校园核验\nP6" as P6
+ usecase "领取请假\nP7" as P7
+ usecase "审计查询\nP8" as P8
+ rectangle "数据存储边界（仅应用ORM访问）" <<trust>> {
+  database "用户/组织/Session/限流\nD1" as D1
+  database "物品\nD2" as D2
+  database "私密认领凭证\nD3" as D3
+  database "审计日志\nD4" as D4
+  database "公告\nD5" as D5
+  database "校园身份\nD6" as D6
+  database "领取请假\nD7" as D7
+ }
+}
+Student --> P1 : 登录凭据与CSRF Token
+P1 --> Student : HttpOnly会话Cookie
+P1 --> D1 : 哈希校验与失败计数
+P1 --> D4 : 登录事件（无密码）
+Student --> P2 : 物品描述/检索词
+P2 --> D2 : Form验证后物品记录/ORM筛选
+D2 --> P2 : 公开物品记录
+P2 --> Student : 自动转义的物品页面
+P2 --> D4 : 发布/撤回事件
+Student --> P3 : 私密凭证/收取确认
+Staff --> P3 : 审核决定与意见（禁止自审）
+P3 --> D3 : 合法状态及凭证（条件唯一）
+D3 --> P3 : 当前用户/发布者/管理员授权后的凭证
+P3 --> D2 : 原子更新归还状态
+P3 --> D4 : 认领/审核/完成事件
+Student --> P4 : 公告浏览请求
+Staff --> P4 : 纯文本公告
+P4 --> D5 : 校验后的公告
+P4 --> Student : 自动转义公告
+P4 --> D4 : 公告发布/撤回事件
+Admin --> P5 : 角色/组织变更（管理员授权）
+P5 --> D1 : 角色与组织记录
+P5 --> D4 : 权限变更事件
+Student --> P6 : 校园姓名/编号/组织
+Staff --> P6 : 线下核对结果（禁止自审）
+P6 --> D6 : 唯一校园编号与审核状态
+P6 --> D1 : 通过后的verified标记
+P6 --> D4 : 身份提交/审核事件（无完整学号）
+Student --> P7 : 请假时间与事由
+Staff --> P7 : 审批决定与意见
+P7 --> D7 : 本人申请及合法审批结果
+P7 --> D4 : 请假提交/审批事件
+Admin --> P8 : 审计分页请求
+D4 --> P8 : 操作者/IP/对象/时间
+P8 --> Admin : 只读审计结果
+@enduml

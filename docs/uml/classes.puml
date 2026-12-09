@@ -1,0 +1,88 @@
+@startuml
+!pragma layout smetana
+title 图6 数据模型（对应campus/models.py）
+skinparam classAttributeIconSize 0
+class Department {
+ name: String(60) unique
+ location: String(100)
+}
+class User {
+ username: String unique
+ password: PBKDF2 hash
+ display_name: String(30)
+ role: student/staff/admin
+ verified: Boolean
+ is_active: Boolean
+ +is_manager: property
+ +label: property
+}
+class Item {
+ id: UUID
+ title: String(60)
+ kind: found/lost
+ category: digital/card/daily/book/other
+ description: Text(1000)
+ location: String(80)
+ happened_on: Date
+ status: open/returned/withdrawn
+}
+class Claim {
+ id: UUID
+ evidence: Text(1000)
+ status: pending/approved/rejected/completed
+ review_note: String(300)
+ created_at: DateTime
+}
+class Verification {
+ campus_id: String(20)
+ real_name: String(30)
+ status: pending/approved/rejected
+ review_note: String(300)
+ +masked_id: property
+}
+class Notice {
+ title: String(80)
+ content: Text(2000)
+ published: Boolean
+}
+class LeaveRequest {
+ reason: String(300)
+ start_at: DateTime
+ end_at: DateTime
+ status: pending/approved/rejected
+ review_note: String(300)
+}
+class AuditLog {
+ action: String(60)
+ target: String(100)
+ ip: IPAddress
+ created_at: DateTime
+}
+class LoginThrottle {
+ key: SHA256 unique
+ failures: PositiveInteger
+ locked_until: DateTime
+ updated_at: DateTime
+}
+Department "0..1" -- "0..*" User
+User "1" -- "0..*" Item : publisher
+Item "1" -- "0..*" Claim
+User "1" -- "0..*" Claim : applicant
+User "0..1" -- "0..*" Claim : reviewed_by
+User "1" -- "0..*" Verification : user
+User "0..1" -- "0..*" Verification : reviewed_by
+Department "1" -- "0..*" Verification
+User "1" -- "0..*" Notice : author
+User "1" -- "0..*" LeaveRequest : applicant
+User "0..1" -- "0..*" LeaveRequest : reviewed_by
+User "0..1" -- "0..*" AuditLog : actor
+note bottom of Claim
+ unique(item, applicant)
+ 同item的approved/completed最多1条
+end note
+note bottom of Verification
+ 每user最多1条pending
+ approved的campus_id唯一
+end note
+note bottom of LeaveRequest : CHECK end_at > start_at
+@enduml
