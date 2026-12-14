@@ -73,7 +73,7 @@ test_S18_untrusted_forwarded_ip_ignored (test.test_platform.PlatformTests.test_S
 test_S19_trusted_proxy_client_ip (test.test_platform.PlatformTests.test_S19_trusted_proxy_client_ip) ... ok
 
 ----------------------------------------------------------------------
-Ran 46 tests in 17.618s
+Ran 46 tests in 18.657s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
