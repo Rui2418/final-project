@@ -21,6 +21,18 @@ class User(AbstractUser):
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.STUDENT)
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True)
     verified = models.BooleanField('已通过校园身份审核', default=False)
+    session_version = models.PositiveIntegerField(default=0, editable=False)
+
+    def _versioned_hash(self, digest):
+        # Preserve existing Django sessions until the account is first disabled.
+        return f'{digest}:{self.session_version}' if self.session_version else digest
+
+    def get_session_auth_hash(self):
+        return self._versioned_hash(super().get_session_auth_hash())
+
+    def get_session_auth_fallback_hash(self):
+        for digest in super().get_session_auth_fallback_hash():
+            yield self._versioned_hash(digest)
 
     @property
     def is_manager(self):
@@ -58,6 +70,10 @@ class Item(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def has_accepted_claim(self):
+        return self.claims.filter(status__in=[Claim.Status.APPROVED, Claim.Status.COMPLETED]).exists()
+
     class Meta:
         ordering = ['-created_at']
 
@@ -76,6 +92,15 @@ class Claim(models.Model):
     review_note = models.CharField('审核意见', max_length=300, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name='reviews')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def can_review(self, user):
+        return (user.is_manager and user.pk != self.applicant_id
+                and self.status == self.Status.PENDING and self.item.status == Item.Status.OPEN
+                and self.item.kind == Item.Kind.FOUND)
+
+    def can_complete(self, user):
+        return (user.pk == self.applicant_id and self.status == self.Status.APPROVED
+                and self.item.status == Item.Status.OPEN and self.item.kind == Item.Kind.FOUND)
 
     class Meta:
         ordering = ['-created_at']

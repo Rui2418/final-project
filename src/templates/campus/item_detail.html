@@ -1,1 +1,75 @@
-{% extends 'base.html' %}{% load static %}{% block title %}{{ item.title }} · 拾光{% endblock %}{% block content %}<a class="back-link" href="{% url 'home' %}">← 返回失物广场</a><div class="detail-grid"><section class="panel"><div class="detail-art {{ item.category }}"><img src="{% static 'images/' %}{{ item.category }}.svg" alt="物品分类示意图，非实拍"></div><div class="detail-body"><span class="badge">{{ item.get_kind_display }}</span> <span class="badge neutral">{{ item.get_status_display }}</span><h1>{{ item.title }}</h1><div class="detail-meta">⌖ {{ item.location }} · {{ item.happened_on|date:'Y年m月d日' }} · {{ item.get_category_display }}</div><h3>物品描述</h3><p class="preserve-lines">{{ item.description }}</p><div class="detail-publisher"><span class="avatar">{{ item.publisher.label|slice:':1' }}</span><span>{{ item.publisher.label }}{% if item.publisher.verified %}<small class="verified-mark"> ◇ 校园身份已审核</small>{% endif %}</span></div><small class="subtle">图片为分类插画；请以描述和线下核验为准。</small>{% if user == item.publisher and item.status == 'open' %}<form method="post" action="{% url 'item_withdraw' item.pk %}" class="spaced">{% csrf_token %}<button class="button button-outline" data-confirm="确定撤回这条信息吗？">撤回发布</button></form>{% endif %}</div></section><aside><section class="panel detail-body"><h2>{% if item.kind == 'found' %}这是你遗失的物品吗？{% else %}你见过这件物品吗？{% endif %}</h2>{% if item.status != 'open' %}<p>该条信息已{{ item.get_status_display }}。</p>{% elif user == item.publisher %}<p>这是你发布的信息。认领申请交由服务站管理员审核，请保管好物品。</p>{% elif my_claim %}<p>你的认领状态：<strong>{{ my_claim.get_status_display }}</strong></p><a class="button" href="{% url 'claim_detail' my_claim.pk %}">查看认领进度</a>{% elif item.kind == 'lost' %}<p>如拾到相符物品，请发布一条招领信息，交由校园服务站协助核对。</p><a class="button" href="{% url 'item_create' %}?kind=found">发布招领线索</a>{% elif not user.is_authenticated %}<p>登录并完成校园身份审核后，可提交认领凭证。</p><a class="button" href="{% url 'login' %}">登录后认领</a>{% elif not user.verified %}<p>请先完成校园身份审核，建立可信的互助关系。</p><a class="button" href="{% url 'verification' %}">前往身份认证</a>{% else %}<p class="subtle">请描述只有物主知道的特征。凭证不会公开展示。</p><form method="post" action="{% url 'claim_create' item.pk %}">{% csrf_token %}{{ claim_form.as_p }}<button class="button full-width">提交认领申请</button></form>{% endif %}</section><section class="tips-card spaced"><h3>交接前，请记住</h3><p>核对独有特征，不向任何人提供支付密码。</p><p>选择校园服务站或其他公共场所见面。</p><p>实际拿到物品后，再确认收取。</p></section></aside></div>{% if claims %}<section class="panel spaced detail-body"><h2>此物品的认领申请</h2>{% for claim in claims %}<a class="list-row" href="{% url 'claim_detail' claim.pk %}"><strong>{{ claim.applicant.label }}</strong><span>{{ claim.get_status_display }}</span><span>查看私密凭证 →</span></a>{% endfor %}</section>{% endif %}{% endblock %}
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ item.title }} · 拾光{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'home' %}">← 返回失物广场</a>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="detail-art {{ item.category }}"><img src="{% static 'images/' %}{{ item.category }}.svg" alt="物品分类示意图，非实拍"></div>
+      <div class="detail-body">
+        <span class="badge">{{ item.get_kind_display }}</span>
+        <span class="badge neutral">{{ item.get_status_display }}</span>
+        <h1>{{ item.title }}</h1>
+        <div class="detail-meta">⌖ {{ item.location }} · {{ item.happened_on|date:'Y年m月d日' }} · {{ item.get_category_display }}</div>
+        <h3>物品描述</h3>
+        <p class="preserve-lines">{{ item.description }}</p>
+        <div class="detail-publisher">
+          <span class="avatar">{{ item.publisher.label|slice:':1' }}</span>
+          <span>{{ item.publisher.label }}{% if item.publisher.verified %}<small class="verified-mark"> ◇ 校园身份已审核</small>{% endif %}</span>
+        </div>
+        <small class="subtle">图片为分类插画；请以描述和线下核验为准。</small>
+        {% if user == item.publisher and item.status == 'open' and not handover %}
+          <form method="post" action="{% url 'item_withdraw' item.pk %}" class="spaced">
+            {% csrf_token %}
+            <button class="button button-outline" data-confirm="确定撤回这条信息吗？">撤回发布</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+    <aside>
+      <section class="panel detail-body">
+        <h2>{% if item.kind == 'found' %}这是你遗失的物品吗？{% else %}你见过这件物品吗？{% endif %}</h2>
+        {% if item.status != 'open' %}
+          <p>该条信息已{{ item.get_status_display }}。</p>
+        {% elif user == item.publisher %}
+          <p>这是你发布的信息。认领申请交由服务站管理员审核，请保管好物品。</p>
+        {% elif my_claim %}
+          <p>你的认领状态：<strong>{{ my_claim.get_status_display }}</strong></p>
+          <a class="button" href="{% url 'claim_detail' my_claim.pk %}">查看认领进度</a>
+        {% elif handover %}
+          <p>物品已进入交接，暂不接受新申请。</p>
+        {% elif item.kind == 'lost' %}
+          <p>如拾到相符物品，请发布一条招领信息，交由校园服务站协助核对。</p>
+          <a class="button" href="{% url 'item_create' %}?kind=found">发布招领线索</a>
+        {% elif not user.is_authenticated %}
+          <p>登录并完成校园身份审核后，可提交认领凭证。</p>
+          <a class="button" href="{% url 'login' %}">登录后认领</a>
+        {% elif not user.verified %}
+          <p>请先完成校园身份审核，建立可信的互助关系。</p>
+          <a class="button" href="{% url 'verification' %}">前往身份认证</a>
+        {% else %}
+          <p class="subtle">请描述只有物主知道的特征。凭证不会公开展示。</p>
+          <form method="post" action="{% url 'claim_create' item.pk %}">
+            {% csrf_token %}
+            {{ claim_form.as_p }}
+            <button class="button full-width">提交认领申请</button>
+          </form>
+        {% endif %}
+      </section>
+      <section class="tips-card spaced">
+        <h3>交接前，请记住</h3>
+        <p>核对独有特征，不向任何人提供支付密码。</p>
+        <p>选择校园服务站或其他公共场所见面。</p>
+        <p>实际拿到物品后，再确认收取。</p>
+      </section>
+    </aside>
+  </div>
+  {% if claims %}
+    <section class="panel spaced detail-body">
+      <h2>此物品的认领申请</h2>
+      {% for claim in claims %}
+        <a class="list-row" href="{% url 'claim_detail' claim.pk %}"><strong>{{ claim.applicant.label }}</strong><span>{{ claim.get_status_display }}</span><span>查看私密凭证 →</span></a>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}

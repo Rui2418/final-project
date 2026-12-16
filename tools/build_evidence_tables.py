@@ -45,4 +45,4 @@ if __name__ == '__main__':
             scene, risk = scenario.rsplit('，', 1)
             fix, location = counter.split('；', 1) if '；' in counter else (counter, '见设计说明书及对策')
             writer.writerow([key, element, stride, scene, risk, fix, location, state, verify])
-    print('已生成46条测试用例索引与12条STRIDE定稿威胁（CSV带UTF-8 BOM）。')
+    print('已生成测试用例索引及 STRIDE 威胁表（CSV带UTF-8 BOM）。')

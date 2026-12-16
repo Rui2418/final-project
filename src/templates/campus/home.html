@@ -1,10 +1,165 @@
-{% extends 'base.html' %}{% load static %}{% block content %}
-<section class="welcome-line"><div><span class="eyebrow">A LITTLE KINDNESS, A BETTER CAMPUS</span><h1>失物有归处，善意有回响<span class="heading-dot">.</span></h1><p>也许你正在寻找的，正被另一个人好好保管。</p></div><span class="today">{% now 'm 月 d 日' %}<span>愿今天的你，有所寻，有所获</span></span></section>
-<section class="hero"><div class="hero-copy"><span class="hero-kicker"><span class="pulse-dot"></span> 让每一份遗失，都有重逢的可能</span><h2>把偶然拾起的善意，<br>交还给正在寻找的你。</h2><p>捡到的，不只是一个物品。<br>也是另一个人生活里，小小的重要。</p><div class="hero-actions"><a class="button button-light" href="{% url 'item_create' %}?kind=found">＋ 我捡到了</a><a class="button button-ghost" href="{% url 'item_create' %}?kind=lost">⌕ 我丢失了</a></div><div class="hero-foot"><span>◇ 校园身份核验</span><span>✓ 认领凭证审核</span><span>♡ 安心线下交接</span></div></div><img class="hero-illustration" src="{% static 'images/hero.svg' %}" alt="象征失物归还的校园物品、信封与绿叶插画"></section>
-<section class="stats"><div class="stat"><span class="stat-symbol mint">⌕</span><div><span>正在寻找</span><strong>{{ stats.open }}<small> 件物品</small></strong></div><span class="stat-note">等一个相认</span></div><div class="stat"><span class="stat-symbol amber">↗</span><div><span>已温暖归还</span><strong>{{ stats.returned }}<small> 件物品</small></strong></div><span class="stat-note">每一次都值得</span></div><div class="stat"><span class="stat-symbol lavender">◇</span><div><span>已认证校园成员</span><strong>{{ stats.verified }}<small> 位同学与老师</small></strong></div><span class="stat-note">让信任多一点</span></div></section>
-<div class="content-grid"><section class="board"><div class="section-heading"><div><h2>校园失物广场 <span class="count-badge">{{ page.paginator.count }}</span></h2><p>一条线索，一场重逢。</p></div><a class="publish-link" href="{% url 'item_create' %}">＋ 发布信息</a></div>
-<form method="get" class="filter-form"><div class="tabs"><a href="{% url 'home' %}" class="{% if not kind %}selected{% endif %}">全部信息</a><a href="?kind=found" class="{% if kind == 'found' %}selected{% endif %}">失物招领</a><a href="?kind=lost" class="{% if kind == 'lost' %}selected{% endif %}">寻物启事</a></div><div class="search-row"><label class="search-box"><span>⌕</span><input name="q" value="{{ q }}" placeholder="搜索物品名称、描述或地点…" aria-label="搜索物品"></label><select name="category" aria-label="物品分类"><option value="">全部分类</option>{% for key,label in categories %}<option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><select name="status" aria-label="物品状态"><option value="">全部状态</option><option value="open" {% if status == 'open' %}selected{% endif %}>寻找中</option><option value="returned" {% if status == 'returned' %}selected{% endif %}>已归还</option></select><input type="hidden" name="kind" value="{{ kind }}"><button class="button button-small">搜索</button></div></form>
-<div class="item-grid">{% for item in page %}<a href="{% url 'item_detail' item.pk %}" class="item-card"><div class="item-art {{ item.category }}"><span class="kind-tag {{ item.kind }}">{% if item.kind == 'found' %}拾到{% else %}寻找{% endif %}</span><img src="{% static 'images/' %}{{ item.category }}.svg" alt="{{ item.get_category_display }}分类插画">{% if item.status == 'returned' %}<span class="returned-tag">✓ 已归还</span>{% endif %}<span class="art-category">{{ item.get_category_display }}</span></div><div class="item-copy"><h3>{{ item.title }}</h3><p class="item-description">{{ item.description|truncatechars:42 }}</p><div class="item-meta"><span>⌖ {{ item.location }}</span><span>{{ item.happened_on|date:'m.d' }}</span></div><div class="item-author"><span class="author-avatar">{{ item.publisher.label|slice:':1' }}</span><span>{{ item.publisher.label }}</span>{% if item.publisher.verified %}<span class="verified-mark" title="校园身份已审核">◇ 已认证</span>{% endif %}<span class="item-time">{{ item.created_at|date:'m-d' }}</span></div></div></a>{% empty %}<div class="empty-state"><span>⌕</span><h3>还没有找到相关信息</h3><p>试试其他关键词，或发布一条新的寻找。</p><a href="{% url 'item_create' %}" class="button">发布信息</a></div>{% endfor %}</div>
-{% if page.has_other_pages %}<div class="pagination">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&kind={{ kind }}&category={{ category }}&status={{ status }}">← 上一页</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&kind={{ kind }}&category={{ category }}&status={{ status }}">下一页 →</a>{% endif %}</div>{% endif %}</section>
-<aside class="right-rail"><section class="trust-card"><span class="trust-emblem">◇</span><h3>让每一次认领<br>都多一份安心</h3><p>校园身份人工核验<br>认领凭证私密提交<br>审核通过后线下交接</p><a href="{% url 'verification' %}">了解校园认证 <span>↗</span></a><small>当前为课程演示人工审核流程</small></section><section class="rail-panel"><div class="rail-title"><h3>校园公告</h3><a href="{% url 'notices' %}">全部 ↗</a></div>{% for notice in notices %}<a class="notice-preview" href="{% url 'notices' %}#notice-{{ notice.pk }}"><span>{{ notice.created_at|date:'m / d' }}</span><h4>{{ notice.title }}</h4><p>{{ notice.content|truncatechars:42 }}</p></a>{% empty %}<p class="subtle">暂无公告</p>{% endfor %}</section><section class="tips-card"><span class="eyebrow">A FRIENDLY REMINDER</span><h3>小小提醒，大大安心</h3><p>① 保留物品独有细节用于核验</p><p>② 不公开完整证件和联系方式</p><p>③ 交接请选择校园公共场所</p><div class="tips-footer">善意不收费，认领不转账 ♡</div></section></aside></div>
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+  <section class="welcome-line">
+    <div>
+      <span class="eyebrow">A LITTLE KINDNESS, A BETTER CAMPUS</span>
+      <h1>失物有归处，善意有回响<span class="heading-dot">.</span></h1>
+      <p>也许你正在寻找的，正被另一个人好好保管。</p>
+    </div>
+    <span class="today">{% now 'm 月 d 日' %}<span>愿今天的你，有所寻，有所获</span></span>
+  </section>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="hero-kicker"><span class="pulse-dot"></span> 让每一份遗失，都有重逢的可能</span>
+      <h2>把偶然拾起的善意，<br>交还给正在寻找的你。</h2>
+      <p>捡到的，不只是一个物品。<br>也是另一个人生活里，小小的重要。</p>
+      <div class="hero-actions">
+        <a class="button button-light" href="{% url 'item_create' %}?kind=found">＋ 我捡到了</a>
+        <a class="button button-ghost" href="{% url 'item_create' %}?kind=lost">⌕ 我丢失了</a>
+      </div>
+      <div class="hero-foot">
+        <span>◇ 校园身份核验</span>
+        <span>✓ 认领凭证审核</span>
+        <span>♡ 安心线下交接</span>
+      </div>
+    </div>
+    <img class="hero-illustration" src="{% static 'images/hero.svg' %}" alt="象征失物归还的校园物品、信封与绿叶插画">
+  </section>
+  <section class="stats">
+    <div class="stat">
+      <span class="stat-symbol mint">⌕</span>
+      <div>
+        <span>正在寻找</span>
+        <strong>{{ stats.open }}<small> 件物品</small></strong>
+      </div>
+      <span class="stat-note">等一个相认</span>
+    </div>
+    <div class="stat">
+      <span class="stat-symbol amber">↗</span>
+      <div>
+        <span>已温暖归还</span>
+        <strong>{{ stats.returned }}<small> 件物品</small></strong>
+      </div>
+      <span class="stat-note">每一次都值得</span>
+    </div>
+    <div class="stat">
+      <span class="stat-symbol lavender">◇</span>
+      <div>
+        <span>已认证校园成员</span>
+        <strong>{{ stats.verified }}<small> 位同学与老师</small></strong>
+      </div>
+      <span class="stat-note">让信任多一点</span>
+    </div>
+  </section>
+  <div class="content-grid">
+    <section class="board">
+      <div class="section-heading">
+        <div>
+          <h2>校园失物广场 <span class="count-badge">{{ page.paginator.count }}</span></h2>
+          <p>一条线索，一场重逢。</p>
+        </div>
+        <a class="publish-link" href="{% url 'item_create' %}">＋ 发布信息</a>
+      </div>
+      <form method="get" class="filter-form">
+        <div class="tabs">
+          <a href="{% url 'home' %}" class="{% if not kind %}selected{% endif %}">全部信息</a>
+          <a href="?kind=found" class="{% if kind == 'found' %}selected{% endif %}">失物招领</a>
+          <a href="?kind=lost" class="{% if kind == 'lost' %}selected{% endif %}">寻物启事</a>
+        </div>
+        <div class="search-row">
+          <label class="search-box"><span>⌕</span><input name="q" value="{{ q }}" placeholder="搜索物品名称、描述或地点…" aria-label="搜索物品"></label>
+          <select name="category" aria-label="物品分类">
+            <option value="">全部分类</option>
+            {% for key,label in categories %}
+              <option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <select name="status" aria-label="物品状态">
+            <option value="">全部状态</option>
+            <option value="open" {% if status == 'open' %}selected{% endif %}>寻找中</option>
+            <option value="returned" {% if status == 'returned' %}selected{% endif %}>已归还</option>
+          </select>
+          <input type="hidden" name="kind" value="{{ kind }}">
+          <button class="button button-small">搜索</button>
+        </div>
+      </form>
+      <div class="item-grid">
+        {% for item in page %}
+          <a href="{% url 'item_detail' item.pk %}" class="item-card">
+            <div class="item-art {{ item.category }}">
+              <span class="kind-tag {{ item.kind }}">{% if item.kind == 'found' %}拾到{% else %}寻找{% endif %}</span>
+              <img src="{% static 'images/' %}{{ item.category }}.svg" alt="{{ item.get_category_display }}分类插画">
+              {% if item.status == 'returned' %}
+                <span class="returned-tag">✓ 已归还</span>
+              {% endif %}
+              <span class="art-category">{{ item.get_category_display }}</span>
+            </div>
+            <div class="item-copy">
+              <h3>{{ item.title }}</h3>
+              <p class="item-description">{{ item.description|truncatechars:42 }}</p>
+              <div class="item-meta">
+                <span>⌖ {{ item.location }}</span>
+                <span>{{ item.happened_on|date:'m.d' }}</span>
+              </div>
+              <div class="item-author">
+                <span class="author-avatar">{{ item.publisher.label|slice:':1' }}</span>
+                <span>{{ item.publisher.label }}</span>
+                {% if item.publisher.verified %}
+                  <span class="verified-mark" title="校园身份已审核">◇ 已认证</span>
+                {% endif %}
+                <span class="item-time">{{ item.created_at|date:'m-d' }}</span>
+              </div>
+            </div>
+          </a>
+        {% empty %}
+          <div class="empty-state">
+            <span>⌕</span>
+            <h3>还没有找到相关信息</h3>
+            <p>试试其他关键词，或发布一条新的寻找。</p>
+            <a href="{% url 'item_create' %}" class="button">发布信息</a>
+          </div>
+        {% endfor %}
+      </div>
+      {% if page.has_other_pages %}
+        <div class="pagination">
+          {% if page.has_previous %}
+            <a href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&kind={{ kind }}&category={{ category }}&status={{ status }}">← 上一页</a>
+          {% endif %}
+          <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}
+            <a href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&kind={{ kind }}&category={{ category }}&status={{ status }}">下一页 →</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+    <aside class="right-rail">
+      <section class="trust-card">
+        <span class="trust-emblem">◇</span>
+        <h3>让每一次认领<br>都多一份安心</h3>
+        <p>校园身份人工核验<br>认领凭证私密提交<br>审核通过后线下交接</p>
+        <a href="{% url 'verification' %}">了解校园认证 <span>↗</span></a>
+        <small>当前为课程演示人工审核流程</small>
+      </section>
+      <section class="rail-panel">
+        <div class="rail-title">
+          <h3>校园公告</h3>
+          <a href="{% url 'notices' %}">全部 ↗</a>
+        </div>
+        {% for notice in notices %}
+          <a class="notice-preview" href="{% url 'notices' %}#notice-{{ notice.pk }}"><span>{{ notice.created_at|date:'m / d' }}</span><h4>{{ notice.title }}</h4><p>{{ notice.content|truncatechars:42 }}</p></a>
+        {% empty %}
+          <p class="subtle">暂无公告</p>
+        {% endfor %}
+      </section>
+      <section class="tips-card">
+        <span class="eyebrow">A FRIENDLY REMINDER</span>
+        <h3>小小提醒，大大安心</h3>
+        <p>① 保留物品独有细节用于核验</p>
+        <p>② 不公开完整证件和联系方式</p>
+        <p>③ 交接请选择校园公共场所</p>
+        <div class="tips-footer">善意不收费，认领不转账 ♡</div>
+      </section>
+    </aside>
+  </div>
 {% endblock %}

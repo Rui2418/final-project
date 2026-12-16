@@ -1,1 +1,43 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><span class="eyebrow">TRUST STARTS HERE</span><h1>校园身份认证</h1><p>真实身份，连接每一份值得信赖的善意。</p></div><div class="two-columns"><section class="panel detail-body"><span class="large-icon">◇</span><h2>{% if user.verified %}校园身份已通过审核{% elif pending %}你的申请正在审核中{% else %}建立你的校园可信身份{% endif %}</h2><div class="message info">本项目采用人工核验，尚未接入学校统一认证。提交后请携带校园证件到服务站，由管理员核对后审批；仅提交信息不会自动获得认证。</div>{% if not user.verified and not pending %}<form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">提交身份审核</button></form>{% endif %}</section><section class="panel detail-body"><h2>认证记录</h2>{% for record in records %}<div class="list-row"><div><strong>{{ record.masked_id }} · {{ record.department.name }}</strong><small>{{ record.created_at|date:'Y-m-d H:i' }}</small>{% if record.review_note %}<p>{{ record.review_note }}</p>{% endif %}</div><span class="badge">{{ record.get_status_display }}</span></div>{% empty %}<p class="subtle">暂无申请记录。</p>{% endfor %}<div class="tips-card spaced"><h3>身份信息如何使用？</h3><p>公开物品页只展示昵称和审核标记。完整学号仅在人工审核工作台向授权管理员展示，不进入审计日志。</p></div></section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-heading">
+    <span class="eyebrow">TRUST STARTS HERE</span>
+    <h1>校园身份认证</h1>
+    <p>真实身份，连接每一份值得信赖的善意。</p>
+  </div>
+  <div class="two-columns">
+    <section class="panel detail-body">
+      <span class="large-icon">◇</span>
+      <h2>{% if user.verified %}校园身份已通过审核{% elif pending %}你的申请正在审核中{% else %}建立你的校园可信身份{% endif %}</h2>
+      <div class="message info">本项目采用人工核验，尚未接入学校统一认证。提交后请携带校园证件到服务站，由管理员核对后审批；仅提交信息不会自动获得认证。</div>
+      {% if not user.verified and not pending %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="button">提交身份审核</button>
+        </form>
+      {% endif %}
+    </section>
+    <section class="panel detail-body">
+      <h2>认证记录</h2>
+      {% for record in records %}
+        <div class="list-row">
+          <div>
+            <strong>{{ record.masked_id }} · {{ record.department.name }}</strong>
+            <small>{{ record.created_at|date:'Y-m-d H:i' }}</small>
+            {% if record.review_note %}
+              <p>{{ record.review_note }}</p>
+            {% endif %}
+          </div>
+          <span class="badge">{{ record.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <p class="subtle">暂无申请记录。</p>
+      {% endfor %}
+      <div class="tips-card spaced">
+        <h3>身份信息如何使用？</h3>
+        <p>公开物品页只展示昵称和审核标记。完整学号仅在人工审核工作台向授权管理员展示，不进入审计日志。</p>
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 .\.venv\Scripts\python.exe tools/verify.py
 ```
 
-实际结果：**27个功能用例 + 19个安全用例通过，Bandit全级别0发现，生产配置check --deploy无警告，模型迁移一致**。原始输出和完整用例矩阵在[test/](test/)，说明见[测试报告](docs/05-测试报告.md)。
+实际结果：初版的功能和安全回归通过，Bandit 未报告问题，生产配置检查无警告，模型与迁移一致。原始输出和完整用例矩阵在[test/](test/)，说明见[测试报告](docs/05-测试报告.md)。
 
 启动本地服务后执行`python test/browser_smoke.py`，将使用本机Edge和`.demo-accounts.txt`演示发布→认领→审核→完成归还，生成截图与结果。此命令会新增演示记录；其他系统可将浏览器channel改为已安装的Chromium。浏览器验证已在1440×1100和390×844尺寸通过。
 
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 | [docs/09-四人小组后续分工.md](docs/09-四人小组后续分工.md) | 组长与三名成员的具体任务、交付物、交叉评审和两周推进安排 |
 | docs/uml、docs/img、docs/threat | 9张PlantUML源码及PNG、180条候选与12条定稿威胁 |
 | src/config、src/campus、src/templates、src/static | 配置、业务代码、迁移、页面和本地资源 |
-| test | 46项Django用例、浏览器脚本和实际报告 |
+| test | 业务与安全回归、浏览器和并发验证脚本、结果报告 |
 | release | Dockerfile、Compose、Nginx与环境变量模板 |
 | tools | 一键验证、图导出、课程威胁候选生成器、SQLite一致性备份 |
 
@@ -72,4 +72,4 @@ UML优先按课程手册使用本地Java/VS Code PlantUML预览；当前机器�
 
 当前“可信认证”是**管理员线下人工核验**，尚未接入学校统一认证、短信、邮件或自动身份验证。身份与凭证在数据库中未做字段级加密，审计也不是密码学防篡改日志。SQLite适合本地/单实例教学，未完成高并发与负载验证。
 
-已提供生产部署模板，**尚未执行公网部署、真实TLS链路检查、ZAP扫描、依赖审计或备份恢复演练**。组织增删改查和公告编辑只实现初版子集。小组还需填写成员与学号、交叉评审记录，完成后续部署证据和最终Word/PPT；完整待办在项目章程中。勿将本地测试通过等同于所有阶段考核完成。
+已提供生产部署模板，**尚未执行公网部署、真实TLS链路检查、ZAP扫描、依赖审计或备份恢复演练**。当前分支已支持组织检索、编辑和空组织删除，以及按作者权限编辑已发布公告。小组还需填写成员与学号、交叉评审记录，完成后续部署证据和最终Word/PPT；完整待办在项目章程中。勿将本地测试通过等同于所有阶段考核完成。

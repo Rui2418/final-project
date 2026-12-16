@@ -1,3 +1,30 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><span class="eyebrow">CAMPUS BULLETIN</span><h1>校园公告</h1><p>关于寻找、归还，以及校园里的温暖小事。</p>{% if user.is_manager %}<a class="button" href="{% url 'notice_create' %}">＋ 发布公告</a>{% endif %}</div>{% for notice in notices %}<article id="notice-{{ notice.pk }}" class="panel detail-body spaced"><span class="eyebrow">{{ notice.created_at|date:'Y / m / d' }} · {{ notice.author.label }}</span><h2>{{ notice.title }}</h2><p class="preserve-lines">{{ notice.content }}</p>{% if user.is_manager and user == notice.author or user.role == 'admin' %}
-<a class="text-link" href="{% url 'notice_edit' notice.pk %}">编辑公告</a>
-<form method="post" action="{% url 'notice_withdraw' notice.pk %}">{% csrf_token %}<button class="text-button" data-confirm="确定撤回此公告？">撤回公告</button></form>{% endif %}</article>{% empty %}<div class="empty-state panel"><h3>暂时没有新公告</h3><p>校园里的每一份善意，正在发生。</p></div>{% endfor %}{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-heading">
+    <span class="eyebrow">CAMPUS BULLETIN</span>
+    <h1>校园公告</h1>
+    <p>关于寻找、归还，以及校园里的温暖小事。</p>
+    {% if user.is_manager %}
+      <a class="button" href="{% url 'notice_create' %}">＋ 发布公告</a>
+    {% endif %}
+  </div>
+  {% for notice in notices %}
+    <article id="notice-{{ notice.pk }}" class="panel detail-body spaced">
+      <span class="eyebrow">{{ notice.created_at|date:'Y / m / d' }} · {{ notice.author.label }}</span>
+      <h2>{{ notice.title }}</h2>
+      <p class="preserve-lines">{{ notice.content }}</p>
+      {% if user.is_manager and user == notice.author or user.role == 'admin' %}
+        <a class="text-link" href="{% url 'notice_edit' notice.pk %}">编辑公告</a>
+        <form method="post" action="{% url 'notice_withdraw' notice.pk %}">
+          {% csrf_token %}
+          <button class="text-button" data-confirm="确定撤回此公告？">撤回公告</button>
+        </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="empty-state panel">
+      <h3>暂时没有新公告</h3>
+      <p>校园里的每一份善意，正在发生。</p>
+    </div>
+  {% endfor %}
+{% endblock %}

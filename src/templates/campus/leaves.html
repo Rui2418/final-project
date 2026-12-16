@@ -1,1 +1,33 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><span class="eyebrow">PICKUP LEAVE REQUEST</span><h1>领取请假</h1><p>需要在上课时段前往服务站领取物品？请先提交申请，由服务管理员审批。</p></div><div class="two-columns"><section class="panel detail-body"><h2>提交请假申请</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">提交申请</button></form></section><section class="panel detail-body"><h2>我的请假记录</h2>{% for leave in leaves %}<div class="review-card"><span class="badge">{{ leave.get_status_display }}</span><h3>{{ leave.reason }}</h3><p>{{ leave.start_at|date:'m-d H:i' }} 至 {{ leave.end_at|date:'m-d H:i' }}</p>{% if leave.review_note %}<p>审批意见：{{ leave.review_note }}</p>{% endif %}</div>{% empty %}<p class="subtle">暂无申请记录。</p>{% endfor %}</section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-heading">
+    <span class="eyebrow">PICKUP LEAVE REQUEST</span>
+    <h1>领取请假</h1>
+    <p>需要在上课时段前往服务站领取物品？请先提交申请，由服务管理员审批。</p>
+  </div>
+  <div class="two-columns">
+    <section class="panel detail-body">
+      <h2>提交请假申请</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button">提交申请</button>
+      </form>
+    </section>
+    <section class="panel detail-body">
+      <h2>我的请假记录</h2>
+      {% for leave in leaves %}
+        <div class="review-card">
+          <span class="badge">{{ leave.get_status_display }}</span>
+          <h3>{{ leave.reason }}</h3>
+          <p>{{ leave.start_at|date:'m-d H:i' }} 至 {{ leave.end_at|date:'m-d H:i' }}</p>
+          {% if leave.review_note %}
+            <p>审批意见：{{ leave.review_note }}</p>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="subtle">暂无申请记录。</p>
+      {% endfor %}
+    </section>
+  </div>
+{% endblock %}
