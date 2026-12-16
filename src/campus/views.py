@@ -310,10 +310,27 @@ def notice_create(request):
         return redirect('notices')
     return form_page(request, form, '发布校园公告', button='发布公告')
 
+def managed_notices(user):
+    notices = Notice.objects.filter(published=True)
+    return notices if user.role == User.Role.ADMIN else notices.filter(author=user)
+
+@role_required()
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def notice_edit(request, pk):
+    notice = get_object_or_404(managed_notices(request.user).select_for_update(), pk=pk)
+    form = NoticeForm(request.POST if request.method == 'POST' else None, instance=notice)
+    if form.is_valid():
+        form.save()
+        audit(request, 'notice.updated', pk)
+        messages.success(request, '公告已更新。')
+        return redirect('notices')
+    return form_page(request, form, '编辑校园公告', '保存后立即更新公告，保留原作者和发布时间。')
+
 @role_required()
 @require_POST
 def notice_withdraw(request, pk):
-    queryset = Notice.objects.all() if request.user.role == 'admin' else Notice.objects.filter(author=request.user)
+    queryset = managed_notices(request.user)
     with transaction.atomic():
         obj = get_object_or_404(queryset, pk=pk)
         obj.published = False
@@ -322,14 +339,48 @@ def notice_withdraw(request, pk):
     return redirect('notices')
 
 @role_required(admin=True)
+@require_http_methods(['GET', 'POST'])
 def organization(request):
-    form = DepartmentForm(request.POST or None)
+    form = DepartmentForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             obj = form.save()
             audit(request, 'department.created', obj.pk)
         return redirect('organization')
-    return render(request, 'campus/organization.html', {'departments': Department.objects.all(), 'users': User.objects.select_related('department'), 'form': form})
+    query = request.GET.get('q', '').strip()[:100]
+    departments = Department.objects.order_by('name')
+    if query:
+        departments = departments.filter(Q(name__icontains=query) | Q(location__icontains=query))
+    return render(request, 'campus/organization.html', {
+        'departments': departments, 'query': query,
+        'users': User.objects.select_related('department'), 'form': form,
+    })
+
+@role_required(admin=True)
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def department_edit(request, pk):
+    department = get_object_or_404(Department.objects.select_for_update(), pk=pk)
+    form = DepartmentForm(request.POST if request.method == 'POST' else None, instance=department)
+    if form.is_valid():
+        form.save()
+        audit(request, 'department.updated', pk)
+        messages.success(request, '组织信息已更新。')
+        return redirect('organization')
+    return form_page(request, form, '编辑组织', '更名后，关联成员和认证记录将显示新的组织名称。')
+
+@role_required(admin=True)
+@require_POST
+@transaction.atomic
+def department_delete(request, pk):
+    department = get_object_or_404(Department.objects.select_for_update(), pk=pk)
+    if department.user_set.exists() or department.verification_set.exists():
+        messages.error(request, '该组织仍有关联成员或认证记录，无法删除。')
+    else:
+        department.delete()
+        audit(request, 'department.deleted', pk)
+        messages.success(request, '空组织已删除。')
+    return redirect('organization')
 
 @role_required(admin=True)
 def user_edit(request, pk):
