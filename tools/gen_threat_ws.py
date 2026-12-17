@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""从 PlantUML 数据流图（DFD）源码自动生成威胁建模工作表候选初稿（CSV）。
 
-语法约定（与课程 EMS 一层图一致）：
+DFD 语法约定：
   actor "名称" as 别名            -> 外部实体
   usecase "名称" as 别名          -> 加工（过程）
   database "名称" as 别名         -> 数据存储

@@ -24,16 +24,65 @@ LABELS = {
     'S18': '默认忽略伪造转发IP', 'S19': '可信代理模式记录实际IP',
 }
 
+
+# Keep IDs stable when methods are reordered or new scenarios are added.
+EXTRA_CASES = {
+    'test_search_and_edit': ('M01', '组织检索、更名后保留成员归属'),
+    'test_duplicate_name': ('M02', '重名编辑保留原记录'),
+    'test_delete_empty': ('M03', '仅 POST 可删除空组织并记录审计'),
+    'test_inactive_member_protected': ('M04', '停用成员的组织仍受保护'),
+    'test_history_protected': ('M05', '保留历史身份核验关联'),
+    'test_department_admin_only': ('M06', '组织维护仅限系统管理员'),
+    'test_author_and_admin_edit': ('M07', '公告编辑保留作者与发布时间'),
+    'test_other_users_cannot_edit': ('M08', '限制非作者与学生编辑公告'),
+    'test_invalid_or_withdrawn': ('M09', '无效内容或已撤回公告不可更新'),
+    'test_csrf_required': ('M10', '组织和公告写入要求 CSRF 令牌'),
+    'test_evidence_scope': ('A01', '凭证可见范围和缓存控制'),
+    'test_demotion_applies_to_existing_session': ('A02', '降级后收回旧会话的管理权限'),
+    'test_disable_then_reenable_invalidates_old_sessions': ('A03', '重新启用后旧会话仍失效'),
+    'test_self_review_excluded_and_denied': ('A04', '工作台排除本人且服务端禁止自审'),
+    'test_handover_blocks_new_claims_and_withdrawal': ('A05', '交接中禁止新增申请与撤回'),
+    'test_only_applicant_completes_once': ('A06', '本人确认收取且只记一次成功审计'),
+    'test_lost_item_cannot_enter_handover': ('A07', '寻物信息不能进入交接'),
+    'test_withdrawn_claim_navigation': ('A08', '撤回后申请人返回个人记录，授权人员保留详情入口'),
+    'test_busy_rolls_back_and_allows_manual_retry': ('R01', '写锁失败回滚，人工重提不重复写入'),
+    'test_completion_failure_restores_other_applications': ('R02', '确认失败恢复主申请、物品和关联申请'),
+    'test_unrelated_database_errors_are_not_classified_as_busy': ('R03', '其他数据库异常不误判为锁冲突'),
+    'test_second_review_cannot_overwrite_first_decision': ('R04', '重复审批不能覆盖首次决定'),
+}
+TYPES = {'F': '功能', 'S': '安全', 'M': '组织与公告', 'A': '授权与状态', 'R': '事务与异常'}
+
+
+def case_rows():
+    seen = set()
+    for path in sorted((ROOT / 'test').glob('test_*.py')):
+        module = ast.parse(path.read_text(encoding='utf-8'))
+        for cls in module.body:
+            if not isinstance(cls, ast.ClassDef):
+                continue
+            for node in cls.body:
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or not node.name.startswith('test_'):
+                    continue
+                legacy = node.name.split('_')[1]
+                if legacy in LABELS:
+                    key, label = legacy, LABELS[legacy]
+                elif node.name in EXTRA_CASES:
+                    key, label = EXTRA_CASES[node.name]
+                else:
+                    raise ValueError(f'缺少场景编号与说明：{path.name} / {node.name}')
+                if key in seen:
+                    raise ValueError(f'场景编号重复：{key}')
+                seen.add(key)
+                method = f'test.{path.stem}.{cls.name}.{node.name}'
+                yield [key, TYPES[key[0]], label, method, '满足方法内断言', f'python manage.py test {method}']
+
+
 if __name__ == '__main__':
-    module = ast.parse((ROOT / 'test/test_platform.py').read_text(encoding='utf-8'))
+    rows = sorted(case_rows(), key=lambda row: ('FSMAR'.index(row[0][0]), row[0]))
     with (ROOT / 'test/test-cases.csv').open('w', encoding='utf-8-sig', newline='') as handle:
-        writer = csv.writer(handle)
-        writer.writerow(['编号', '类型', '场景', '自动化方法', '预期', '实际结果依据'])
-        for node in ast.walk(module):
-            if isinstance(node, ast.FunctionDef) and node.name.startswith('test_'):
-                key = node.name.split('_')[1]
-                writer.writerow([key, '功能' if key.startswith('F') else '安全', LABELS[key],
-                                 node.name, '通过方法内业务/状态/权限断言', '见django-tests.txt对应方法结果'])
+        writer = csv.writer(handle, lineterminator='\n')
+        writer.writerow(['编号', '类型', '场景', '方法路径', '预期', '独立复验命令'])
+        writer.writerows(rows)
     report = (ROOT / 'docs/03-威胁建模报告.md').read_text(encoding='utf-8')
     with (ROOT / 'docs/threat/threats.csv').open('w', encoding='utf-8-sig', newline='') as handle:
         writer = csv.writer(handle)

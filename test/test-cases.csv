@@ -1,47 +1,69 @@
-﻿编号,类型,场景,自动化方法,预期,实际结果依据
-F01,功能,访客浏览首页,test_F01_home_public,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F02,功能,关键词搜索命中与空结果,test_F02_search_title,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F03,功能,寻物/招领类型筛选,test_F03_filter_kind,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F04,功能,物品分类筛选,test_F04_filter_category,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F05,功能,公开物品详情,test_F05_item_detail,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F06,功能,登录与审计,test_F06_login,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F07,功能,退出并销毁会话,test_F07_logout,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F08,功能,注册默认学生且未认证,test_F08_registration,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F09,功能,已认证学生发布物品,test_F09_create_item,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F10,功能,拒绝未来发生日期,test_F10_future_date_rejected,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F11,功能,本人撤回物品,test_F11_withdraw,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F12,功能,提交私密认领申请,test_F12_submit_claim,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F13,功能,拒绝重复申请,test_F13_duplicate_claim_rejected,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F14,功能,管理员通过认领,test_F14_approve_claim,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F15,功能,驳回必须说明原因,test_F15_reject_requires_reason,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F16,功能,本人确认后物品归还,test_F16_complete_claim,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F17,功能,校园身份申请提交,test_F17_verification_submit,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F18,功能,校园身份审核通过,test_F18_verification_approve,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F19,功能,发布公告,test_F19_notice_publish,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F20,功能,撤回公告后不可见,test_F20_notice_withdraw,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F21,功能,新增组织,test_F21_create_department,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F22,功能,角色变更及审计,test_F22_role_change_audited,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F23,功能,提交领取请假,test_F23_leave_submit,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F24,功能,管理员审批请假,test_F24_leave_review,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F25,功能,修改密码,test_F25_password_change,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F26,功能,我的发布按本人过滤,test_F26_mine_scoped,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-F27,功能,管理页面可渲染,test_F27_manager_pages_render,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S01,安全,第三方访问凭证404,test_S01_horizontal_claim_access,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S02,安全,学生管理入口403,test_S02_vertical_privilege,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S03,安全,SQL注入搜索与登录回归,test_S03_injection_search,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S04,安全,存储型XSS转义及CSP,test_S04_stored_xss,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S05,安全,缺CSRF请求403,test_S05_csrf,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S06,安全,5次失败锁定10分钟,test_S06_lockout,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S07,安全,禁止pending直接完成,test_S07_illegal_transition,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S08,安全,禁止审核本人认领,test_S08_self_review,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S09,安全,禁止同物品第二次通过,test_S09_second_approval,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S10,安全,注册字段不能伪造角色/认证,test_S10_registration_no_privilege_escalation,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S11,安全,公开页不泄漏认领凭证,test_S11_public_evidence_hidden,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S12,安全,未认证者禁止发布,test_S12_unverified_publish_blocked,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S13,安全,他人撤回返回404,test_S13_wrong_owner_withdraw,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S14,安全,GET退出不改状态,test_S14_get_does_not_mutate,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S15,安全,拒绝同校园编号重复认证,test_S15_duplicate_campus_id,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S16,安全,请假隐私与自审保护,test_S16_leave_privacy_and_self_review,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S17,安全,日志不包含私密凭证,test_S17_audit_omits_evidence,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S18,安全,默认忽略伪造转发IP,test_S18_untrusted_forwarded_ip_ignored,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
-S19,安全,可信代理模式记录实际IP,test_S19_trusted_proxy_client_ip,通过方法内业务/状态/权限断言,见django-tests.txt对应方法结果
+﻿编号,类型,场景,方法路径,预期,独立复验命令
+F01,功能,访客浏览首页,test.test_platform.PlatformTests.test_F01_home_public,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F01_home_public
+F02,功能,关键词搜索命中与空结果,test.test_platform.PlatformTests.test_F02_search_title,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F02_search_title
+F03,功能,寻物/招领类型筛选,test.test_platform.PlatformTests.test_F03_filter_kind,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F03_filter_kind
+F04,功能,物品分类筛选,test.test_platform.PlatformTests.test_F04_filter_category,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F04_filter_category
+F05,功能,公开物品详情,test.test_platform.PlatformTests.test_F05_item_detail,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F05_item_detail
+F06,功能,登录与审计,test.test_platform.PlatformTests.test_F06_login,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F06_login
+F07,功能,退出并销毁会话,test.test_platform.PlatformTests.test_F07_logout,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F07_logout
+F08,功能,注册默认学生且未认证,test.test_platform.PlatformTests.test_F08_registration,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F08_registration
+F09,功能,已认证学生发布物品,test.test_platform.PlatformTests.test_F09_create_item,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F09_create_item
+F10,功能,拒绝未来发生日期,test.test_platform.PlatformTests.test_F10_future_date_rejected,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F10_future_date_rejected
+F11,功能,本人撤回物品,test.test_platform.PlatformTests.test_F11_withdraw,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F11_withdraw
+F12,功能,提交私密认领申请,test.test_platform.PlatformTests.test_F12_submit_claim,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F12_submit_claim
+F13,功能,拒绝重复申请,test.test_platform.PlatformTests.test_F13_duplicate_claim_rejected,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F13_duplicate_claim_rejected
+F14,功能,管理员通过认领,test.test_platform.PlatformTests.test_F14_approve_claim,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F14_approve_claim
+F15,功能,驳回必须说明原因,test.test_platform.PlatformTests.test_F15_reject_requires_reason,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F15_reject_requires_reason
+F16,功能,本人确认后物品归还,test.test_platform.PlatformTests.test_F16_complete_claim,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F16_complete_claim
+F17,功能,校园身份申请提交,test.test_platform.PlatformTests.test_F17_verification_submit,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F17_verification_submit
+F18,功能,校园身份审核通过,test.test_platform.PlatformTests.test_F18_verification_approve,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F18_verification_approve
+F19,功能,发布公告,test.test_platform.PlatformTests.test_F19_notice_publish,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F19_notice_publish
+F20,功能,撤回公告后不可见,test.test_platform.PlatformTests.test_F20_notice_withdraw,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F20_notice_withdraw
+F21,功能,新增组织,test.test_platform.PlatformTests.test_F21_create_department,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F21_create_department
+F22,功能,角色变更及审计,test.test_platform.PlatformTests.test_F22_role_change_audited,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F22_role_change_audited
+F23,功能,提交领取请假,test.test_platform.PlatformTests.test_F23_leave_submit,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F23_leave_submit
+F24,功能,管理员审批请假,test.test_platform.PlatformTests.test_F24_leave_review,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F24_leave_review
+F25,功能,修改密码,test.test_platform.PlatformTests.test_F25_password_change,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F25_password_change
+F26,功能,我的发布按本人过滤,test.test_platform.PlatformTests.test_F26_mine_scoped,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F26_mine_scoped
+F27,功能,管理页面可渲染,test.test_platform.PlatformTests.test_F27_manager_pages_render,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_F27_manager_pages_render
+S01,安全,第三方访问凭证404,test.test_platform.PlatformTests.test_S01_horizontal_claim_access,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S01_horizontal_claim_access
+S02,安全,学生管理入口403,test.test_platform.PlatformTests.test_S02_vertical_privilege,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S02_vertical_privilege
+S03,安全,SQL注入搜索与登录回归,test.test_platform.PlatformTests.test_S03_injection_search,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S03_injection_search
+S04,安全,存储型XSS转义及CSP,test.test_platform.PlatformTests.test_S04_stored_xss,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S04_stored_xss
+S05,安全,缺CSRF请求403,test.test_platform.PlatformTests.test_S05_csrf,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S05_csrf
+S06,安全,5次失败锁定10分钟,test.test_platform.PlatformTests.test_S06_lockout,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S06_lockout
+S07,安全,禁止pending直接完成,test.test_platform.PlatformTests.test_S07_illegal_transition,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S07_illegal_transition
+S08,安全,禁止审核本人认领,test.test_platform.PlatformTests.test_S08_self_review,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S08_self_review
+S09,安全,禁止同物品第二次通过,test.test_platform.PlatformTests.test_S09_second_approval,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S09_second_approval
+S10,安全,注册字段不能伪造角色/认证,test.test_platform.PlatformTests.test_S10_registration_no_privilege_escalation,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S10_registration_no_privilege_escalation
+S11,安全,公开页不泄漏认领凭证,test.test_platform.PlatformTests.test_S11_public_evidence_hidden,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S11_public_evidence_hidden
+S12,安全,未认证者禁止发布,test.test_platform.PlatformTests.test_S12_unverified_publish_blocked,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S12_unverified_publish_blocked
+S13,安全,他人撤回返回404,test.test_platform.PlatformTests.test_S13_wrong_owner_withdraw,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S13_wrong_owner_withdraw
+S14,安全,GET退出不改状态,test.test_platform.PlatformTests.test_S14_get_does_not_mutate,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S14_get_does_not_mutate
+S15,安全,拒绝同校园编号重复认证,test.test_platform.PlatformTests.test_S15_duplicate_campus_id,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S15_duplicate_campus_id
+S16,安全,请假隐私与自审保护,test.test_platform.PlatformTests.test_S16_leave_privacy_and_self_review,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S16_leave_privacy_and_self_review
+S17,安全,日志不包含私密凭证,test.test_platform.PlatformTests.test_S17_audit_omits_evidence,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S17_audit_omits_evidence
+S18,安全,默认忽略伪造转发IP,test.test_platform.PlatformTests.test_S18_untrusted_forwarded_ip_ignored,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S18_untrusted_forwarded_ip_ignored
+S19,安全,可信代理模式记录实际IP,test.test_platform.PlatformTests.test_S19_trusted_proxy_client_ip,满足方法内断言,python manage.py test test.test_platform.PlatformTests.test_S19_trusted_proxy_client_ip
+M01,组织与公告,组织检索、更名后保留成员归属,test.test_management.ManagementTests.test_search_and_edit,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_search_and_edit
+M02,组织与公告,重名编辑保留原记录,test.test_management.ManagementTests.test_duplicate_name,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_duplicate_name
+M03,组织与公告,仅 POST 可删除空组织并记录审计,test.test_management.ManagementTests.test_delete_empty,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_delete_empty
+M04,组织与公告,停用成员的组织仍受保护,test.test_management.ManagementTests.test_inactive_member_protected,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_inactive_member_protected
+M05,组织与公告,保留历史身份核验关联,test.test_management.ManagementTests.test_history_protected,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_history_protected
+M06,组织与公告,组织维护仅限系统管理员,test.test_management.ManagementTests.test_department_admin_only,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_department_admin_only
+M07,组织与公告,公告编辑保留作者与发布时间,test.test_management.ManagementTests.test_author_and_admin_edit,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_author_and_admin_edit
+M08,组织与公告,限制非作者与学生编辑公告,test.test_management.ManagementTests.test_other_users_cannot_edit,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_other_users_cannot_edit
+M09,组织与公告,无效内容或已撤回公告不可更新,test.test_management.ManagementTests.test_invalid_or_withdrawn,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_invalid_or_withdrawn
+M10,组织与公告,组织和公告写入要求 CSRF 令牌,test.test_management.ManagementTests.test_csrf_required,满足方法内断言,python manage.py test test.test_management.ManagementTests.test_csrf_required
+A01,授权与状态,凭证可见范围和缓存控制,test.test_access.AccessTests.test_evidence_scope,满足方法内断言,python manage.py test test.test_access.AccessTests.test_evidence_scope
+A02,授权与状态,降级后收回旧会话的管理权限,test.test_access.AccessTests.test_demotion_applies_to_existing_session,满足方法内断言,python manage.py test test.test_access.AccessTests.test_demotion_applies_to_existing_session
+A03,授权与状态,重新启用后旧会话仍失效,test.test_access.AccessTests.test_disable_then_reenable_invalidates_old_sessions,满足方法内断言,python manage.py test test.test_access.AccessTests.test_disable_then_reenable_invalidates_old_sessions
+A04,授权与状态,工作台排除本人且服务端禁止自审,test.test_access.AccessTests.test_self_review_excluded_and_denied,满足方法内断言,python manage.py test test.test_access.AccessTests.test_self_review_excluded_and_denied
+A05,授权与状态,交接中禁止新增申请与撤回,test.test_access.AccessTests.test_handover_blocks_new_claims_and_withdrawal,满足方法内断言,python manage.py test test.test_access.AccessTests.test_handover_blocks_new_claims_and_withdrawal
+A06,授权与状态,本人确认收取且只记一次成功审计,test.test_access.AccessTests.test_only_applicant_completes_once,满足方法内断言,python manage.py test test.test_access.AccessTests.test_only_applicant_completes_once
+A07,授权与状态,寻物信息不能进入交接,test.test_access.AccessTests.test_lost_item_cannot_enter_handover,满足方法内断言,python manage.py test test.test_access.AccessTests.test_lost_item_cannot_enter_handover
+A08,授权与状态,撤回后申请人返回个人记录，授权人员保留详情入口,test.test_access.AccessTests.test_withdrawn_claim_navigation,满足方法内断言,python manage.py test test.test_access.AccessTests.test_withdrawn_claim_navigation
+R01,事务与异常,写锁失败回滚，人工重提不重复写入,test.test_transactions.TransactionTests.test_busy_rolls_back_and_allows_manual_retry,满足方法内断言,python manage.py test test.test_transactions.TransactionTests.test_busy_rolls_back_and_allows_manual_retry
+R02,事务与异常,确认失败恢复主申请、物品和关联申请,test.test_transactions.TransactionTests.test_completion_failure_restores_other_applications,满足方法内断言,python manage.py test test.test_transactions.TransactionTests.test_completion_failure_restores_other_applications
+R03,事务与异常,其他数据库异常不误判为锁冲突,test.test_transactions.TransactionTests.test_unrelated_database_errors_are_not_classified_as_busy,满足方法内断言,python manage.py test test.test_transactions.TransactionTests.test_unrelated_database_errors_are_not_classified_as_busy
+R04,事务与异常,重复审批不能覆盖首次决定,test.test_transactions.TransactionTests.test_second_review_cannot_overwrite_first_decision,满足方法内断言,python manage.py test test.test_transactions.TransactionTests.test_second_review_cannot_overwrite_first_decision

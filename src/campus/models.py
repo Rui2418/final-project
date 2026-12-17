@@ -70,6 +70,11 @@ class Item(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def can_view_detail(self, user):
+        return self.status != self.Status.WITHDRAWN or (
+            user.is_authenticated and (user.pk == self.publisher_id or user.is_manager)
+        )
+
     @property
     def has_accepted_claim(self):
         return self.claims.filter(status__in=[Claim.Status.APPROVED, Claim.Status.COMPLETED]).exists()

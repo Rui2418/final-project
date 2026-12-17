@@ -34,6 +34,10 @@
         <button class="button" data-confirm="确认你已实际收到这件物品？">我已收到物品，确认完成</button>
       </form>
     {% endif %}
-    <a class="text-link spaced inline" href="{% url 'item_detail' claim.item_id %}">查看物品详情 →</a>
+    {% if can_view_item %}
+      <a class="text-link spaced inline" href="{% url 'item_detail' claim.item_id %}">查看物品详情 →</a>
+    {% else %}
+      <a class="text-link spaced inline" href="{% url 'mine' %}">返回我的发布与认领 →</a>
+    {% endif %}
   </section>
 {% endblock %}

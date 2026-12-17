@@ -105,3 +105,20 @@ class AccessTests(TestCase):
         self.claim.refresh_from_db()
         self.assertEqual(self.claim.status, 'pending')
         self.assertNotContains(self.manager.get(self.detail), '保存审核结果')
+
+    def test_withdrawn_claim_navigation(self):
+        item_url = reverse('item_detail', args=[self.item.pk])
+        link = f'href="{item_url}"'
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.detail), link)
+        self.client.force_login(self.owner)
+        self.client.post(reverse('item_withdraw', args=[self.item.pk]))
+        self.assertContains(self.client.get(self.detail), link)
+        self.assertContains(self.manager.get(self.detail), link)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(item_url).status_code, 404)
+        detail = self.client.get(self.detail)
+        self.assertContains(detail, '发布者已撤回信息')
+        self.assertNotContains(detail, link)
+        self.assertContains(detail, '返回我的发布与认领')
+        self.assertContains(self.client.get(reverse('mine')), self.detail)

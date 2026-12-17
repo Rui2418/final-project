@@ -148,7 +148,7 @@ def item_create(request):
 def item_detail(request, pk):
     item = get_object_or_404(Item.objects.select_related('publisher'), pk=pk)
     user = request.user
-    if item.status == 'withdrawn' and not (user.is_authenticated and (item.publisher_id == user.pk or user.is_manager)):
+    if not item.can_view_detail(user):
         raise Http404
     my_claim = item.claims.filter(applicant=user).first() if user.is_authenticated else None
     claims = item.claims.select_related('applicant') if user.is_authenticated and (user.pk == item.publisher_id or user.is_manager) else []
@@ -217,6 +217,7 @@ def claim_detail(request, pk):
         'claim': claim, 'review_form': form,
         'can_review': can_review,
         'can_complete': claim.can_complete(request.user),
+        'can_view_item': claim.item.can_view_detail(request.user),
     })
 
 @role_required()
