@@ -4,6 +4,6 @@
   "mobile": "390x844",
   "workflow": "student2 publish -> student claim -> staff approve -> student complete -> returned",
   "javascript_errors": [],
-  "item_url": "http://127.0.0.1:8000/items/959aa05b-731e-484f-a00a-524f30afd3ed/",
-  "claim_url": "http://127.0.0.1:8000/claims/a2b0b5fc-d89e-4df9-85d6-324c706ff4b1/"
+  "item_url": "http://127.0.0.1:8000/items/454fa75a-3959-480e-824a-ec45953b98f9/",
+  "claim_url": "http://127.0.0.1:8000/claims/1ec5e7e8-54a4-456b-9acf-9a2401e18ecc/"
 }

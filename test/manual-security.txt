@@ -1,0 +1,26 @@
+手工安全复验记录（成员C）
+日期：2026-12-21；环境：Windows + Django runserver 127.0.0.1:8000；演示账号已 seed。
+复验方式：curl 直接发起 HTTP 请求，观察实际响应。
+
+1. 垂直越权（匿名访问管理功能）
+   GET /workspace/      -> HTTP 302 跳转 /login/?next=/workspace/
+   GET /audit/          -> HTTP 302 跳转 /login/?next=/audit/
+   GET /organization/   -> HTTP 302 跳转 /login/?next=/organization/
+   结论：未登录无法访问管理/审计/组织页面，服务端强制重定向登录。
+
+2. SQL注入（搜索关键词含 SQL 元字符）
+   GET /?q=' OR 1=1--   -> HTTP 200，正常返回搜索页，无报错、无数据泄露
+   GET /?q='            -> HTTP 200，正常返回
+   结论：使用 ORM 参数化查询，SQL 元字符被当作普通字符串，不构成注入。
+
+3. 存储型XSS（搜索关键词含 <script>）
+   GET /?q=<script>alert(1)</script>
+   响应中显示为 &lt;script&gt;alert(1)&lt;/script&gt;（HTML 转义）
+   结论：模板自动转义生效，脚本未被执行。
+
+4. CSRF（登录 POST 不带 csrf token）
+   POST /login/ (无 token) -> HTTP 403 Forbidden
+   结论：CsrfViewMiddleware 生效，无 token 的写操作被拒绝。
+
+补充说明：上述 4 类为最具代表性的安全场景；越权/注入/XSS/CSRF/暴力锁定/禁止自审/重复认领/非法状态迁移
+的完整覆盖由自动化用例 S01—S19 保证（19/19 通过）。
