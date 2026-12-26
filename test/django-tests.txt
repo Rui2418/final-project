@@ -1,4 +1,4 @@
-Found 46 test(s).
+Found 66 test(s).
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
   Apply all migrations: auth, campus, contenttypes, sessions
@@ -21,6 +21,7 @@ Running migrations:
   Applying auth.0011_update_proxy_permissions... OK
   Applying auth.0012_alter_user_first_name_max_length... OK
   Applying campus.0001_initial... OK
+  Applying campus.0002_alter_user_department... OK
   Applying sessions.0001_initial... OK
 System check identified no issues (0 silenced).
 Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
@@ -52,6 +53,12 @@ test_F24_leave_review (test.test_platform.PlatformTests.test_F24_leave_review) .
 test_F25_password_change (test.test_platform.PlatformTests.test_F25_password_change) ... ok
 test_F26_mine_scoped (test.test_platform.PlatformTests.test_F26_mine_scoped) ... ok
 test_F27_manager_pages_render (test.test_platform.PlatformTests.test_F27_manager_pages_render) ... ok
+test_F28_department_edit_preserves_relations (test.test_platform.PlatformTests.test_F28_department_edit_preserves_relations) ... ok
+test_F29_delete_empty_department (test.test_platform.PlatformTests.test_F29_delete_empty_department) ... ok
+test_F30_notice_edit_preserves_author (test.test_platform.PlatformTests.test_F30_notice_edit_preserves_author) ... ok
+test_F31_archived_notice_edit_and_republish (test.test_platform.PlatformTests.test_F31_archived_notice_edit_and_republish) ... ok
+test_F32_notice_management_pagination (test.test_platform.PlatformTests.test_F32_notice_management_pagination) ... ok
+test_F33_admin_manages_other_authors_notice (test.test_platform.PlatformTests.test_F33_admin_manages_other_authors_notice) ... ok
 test_S01_horizontal_claim_access (test.test_platform.PlatformTests.test_S01_horizontal_claim_access) ... ok
 test_S02_vertical_privilege (test.test_platform.PlatformTests.test_S02_vertical_privilege) ... ok
 test_S03_injection_search (test.test_platform.PlatformTests.test_S03_injection_search) ... ok
@@ -71,9 +78,23 @@ test_S16_leave_privacy_and_self_review (test.test_platform.PlatformTests.test_S1
 test_S17_audit_omits_evidence (test.test_platform.PlatformTests.test_S17_audit_omits_evidence) ... ok
 test_S18_untrusted_forwarded_ip_ignored (test.test_platform.PlatformTests.test_S18_untrusted_forwarded_ip_ignored) ... ok
 test_S19_trusted_proxy_client_ip (test.test_platform.PlatformTests.test_S19_trusted_proxy_client_ip) ... ok
+test_S20_department_management_role_boundary (test.test_platform.PlatformTests.test_S20_department_management_role_boundary) ... ok
+test_S21_department_member_delete_protection (test.test_platform.PlatformTests.test_S21_department_member_delete_protection) ... ok
+test_S22_department_verification_history_protection (test.test_platform.PlatformTests.test_S22_department_verification_history_protection) ... ok
+test_S23_duplicate_department_edit_rejected (test.test_platform.PlatformTests.test_S23_duplicate_department_edit_rejected) ... ok
+test_S24_notice_other_author_mutation_blocked (test.test_platform.PlatformTests.test_S24_notice_other_author_mutation_blocked) ... ok
+test_S25_archive_privacy (test.test_platform.PlatformTests.test_S25_archive_privacy) ... ok
+test_S26_notice_edit_xss_and_field_whitelist (test.test_platform.PlatformTests.test_S26_notice_edit_xss_and_field_whitelist) ... ok
+test_S27_management_csrf_and_safe_get (test.test_platform.PlatformTests.test_S27_management_csrf_and_safe_get) ... ok
+test_S28_notice_student_mutation_blocked (test.test_platform.PlatformTests.test_S28_notice_student_mutation_blocked) ... ok
+test_S29_notice_invalid_edit_no_partial_write (test.test_platform.PlatformTests.test_S29_notice_invalid_edit_no_partial_write) ... ok
+test_S30_notice_edit_preserves_interleaved_withdrawal (test.test_platform.PlatformTests.test_S30_notice_edit_preserves_interleaved_withdrawal) ... ok
+test_R01_backup_restores_data_without_changing_source (test.test_restore_drill.RestoreDrillTests.test_R01_backup_restores_data_without_changing_source) ... ok
+test_R02_missing_source_and_existing_output_are_rejected (test.test_restore_drill.RestoreDrillTests.test_R02_missing_source_and_existing_output_are_rejected) ... ok
+test_R03_broken_foreign_keys_fail_the_drill (test.test_restore_drill.RestoreDrillTests.test_R03_broken_foreign_keys_fail_the_drill) ... ok
 
 ----------------------------------------------------------------------
-Ran 46 tests in 17.618s
+Ran 66 tests in 10.621s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

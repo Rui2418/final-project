@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}删除组织 · 校园失物招领与可信认证平台{% endblock %}
+{% block content %}
+<div class="page-heading"><span class="eyebrow">ORGANIZATION & ACCESS</span><h1>删除组织</h1><p>确认组织已停止使用，并保留关联业务的历史记录。</p></div>
+<section class="panel detail-body narrow">
+  <h2>{{ department.name }}</h2>
+  <p>服务地点：{{ department.location|default:'未填写' }}</p>
+  <p>关联成员 {{ member_count }} 人，身份核验记录 {{ verification_count }} 条。</p>
+  {% if member_count or verification_count %}
+  <div class="message info">该组织存在关联记录，暂不能删除。请先调整成员归属；身份核验历史需要保留。</div>
+  {% else %}
+  <p>此操作将删除这个空组织。删除后可重新建立组织，但会使用新的编号。</p>
+  <form method="post">{% csrf_token %}<button class="button" data-confirm="确定删除这个空组织？">确认删除空组织</button></form>
+  {% endif %}
+  <a class="text-link spaced inline" href="{% url 'organization' %}">返回组织与权限 →</a>
+</section>
+{% endblock %}

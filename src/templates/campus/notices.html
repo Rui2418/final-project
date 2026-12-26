@@ -1,1 +1,26 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><span class="eyebrow">CAMPUS BULLETIN</span><h1>校园公告</h1><p>关于寻找、归还，以及校园里的温暖小事。</p>{% if user.is_manager %}<a class="button" href="{% url 'notice_create' %}">＋ 发布公告</a>{% endif %}</div>{% for notice in notices %}<article id="notice-{{ notice.pk }}" class="panel detail-body spaced"><span class="eyebrow">{{ notice.created_at|date:'Y / m / d' }} · {{ notice.author.label }}</span><h2>{{ notice.title }}</h2><p class="preserve-lines">{{ notice.content }}</p>{% if user == notice.author or user.role == 'admin' %}<form method="post" action="{% url 'notice_withdraw' notice.pk %}">{% csrf_token %}<button class="text-button" data-confirm="确定撤回此公告？">撤回公告</button></form>{% endif %}</article>{% empty %}<div class="empty-state panel"><h3>暂时没有新公告</h3><p>校园里的每一份善意，正在发生。</p></div>{% endfor %}{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><span class="eyebrow">CAMPUS BULLETIN</span><h1>{% if managing %}公告管理{% else %}校园公告{% endif %}</h1>
+  <p>{% if managing %}编辑内容、撤回或重新发布公告。服务站管理员管理自己发布的公告，系统管理员管理全部公告。{% else %}关于寻找、归还，以及校园里的温暖小事。{% endif %}</p>
+  {% if user.is_manager %}<div class="management-actions"><a class="button" href="{% url 'notice_create' %}">＋ 发布公告</a>{% if managing %}<a class="text-link" href="{% url 'notices' %}">查看公开公告 →</a>{% else %}<a class="text-link" href="{% url 'notices' %}?manage=1">公告管理 →</a>{% endif %}</div>{% endif %}
+</div>
+{% for notice in notices %}
+<article id="notice-{{ notice.pk }}" class="panel detail-body spaced">
+  <span class="eyebrow">{{ notice.created_at|date:'Y / m / d' }} · {{ notice.author.label }}</span>
+  {% if managing %}<span class="badge neutral">{% if notice.published %}已发布{% else %}已撤回{% endif %}</span>{% endif %}
+  <h2>{{ notice.title }}</h2><p class="preserve-lines">{{ notice.content }}</p>
+  {% if user.is_manager %}{% if user == notice.author or user.role == 'admin' %}
+  <div class="management-actions">
+    <a class="text-link" href="{% url 'notice_edit' notice.pk %}">编辑公告</a>
+    {% if notice.published %}<form method="post" action="{% url 'notice_withdraw' notice.pk %}">{% csrf_token %}<button class="text-button" data-confirm="确定撤回此公告？">撤回公告</button></form>
+    {% else %}<form method="post" action="{% url 'notice_publish' notice.pk %}">{% csrf_token %}<button class="button button-small" data-confirm="确定将此公告重新公开发布？">重新发布</button></form>{% endif %}
+  </div>
+  {% endif %}{% endif %}
+</article>
+{% empty %}<div class="empty-state panel"><h3>{% if managing %}暂无可管理的公告{% else %}暂时没有新公告{% endif %}</h3><p>{% if managing %}点击发布公告，添加校园服务指引。{% else %}校园里的每一份善意，正在发生。{% endif %}</p></div>{% endfor %}
+{% if notices.has_other_pages %}<nav class="pagination" aria-label="公告分页">
+  {% if notices.has_previous %}<a href="?{% if managing %}manage=1&amp;{% endif %}page={{ notices.previous_page_number }}">← 上一页</a>{% endif %}
+  <span>第 {{ notices.number }} / {{ notices.paginator.num_pages }} 页</span>
+  {% if notices.has_next %}<a href="?{% if managing %}manage=1&amp;{% endif %}page={{ notices.next_page_number }}">下一页 →</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

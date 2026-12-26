@@ -2,8 +2,14 @@
   "status": "PASS",
   "desktop": "1440x1100",
   "mobile": "390x844",
+  "executed_at": "2026-12-12T14:06:59.139873+00:00",
   "workflow": "student2 publish -> student claim -> staff approve -> student complete -> returned",
+  "notice_workflow": "publish -> edit (escaped script) -> withdraw -> republish -> archive",
+  "organization_workflow": "create own empty organization -> edit -> confirm -> delete",
+  "unrelated_user_claim_access": 404,
+  "management_mobile_overflow": false,
+  "mobile_member_table_scrolls_inside_panel": true,
   "javascript_errors": [],
-  "item_url": "http://127.0.0.1:8000/items/959aa05b-731e-484f-a00a-524f30afd3ed/",
-  "claim_url": "http://127.0.0.1:8000/claims/a2b0b5fc-d89e-4df9-85d6-324c706ff4b1/"
+  "item_url": "http://127.0.0.1:8000/items/da75e1a7-733a-4092-b90c-612342beb809/",
+  "claim_url": "http://127.0.0.1:8000/claims/6b4fadcc-e5f0-4d04-99cb-4799ae220a82/"
 }

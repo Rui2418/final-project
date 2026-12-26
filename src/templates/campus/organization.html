@@ -1,1 +1,22 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><span class="eyebrow">ORGANIZATION & ACCESS</span><h1>组织与权限</h1><p>按职责分配权限，每一次变更都会留下审计记录。</p></div><section class="panel detail-body"><h2>校园成员</h2><div class="table-scroll"><table><thead><tr><th>账号</th><th>昵称</th><th>组织</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>{% for member in users %}<tr><td>{{ member.username }}</td><td>{{ member.label }}</td><td>{{ member.department|default:'未分配' }}</td><td>{{ member.get_role_display }}</td><td>{% if member.is_active %}启用{% else %}停用{% endif %}</td><td>{% if member != user %}<a href="{% url 'user_edit' member.pk %}">管理 →</a>{% else %}当前账号{% endif %}</td></tr>{% endfor %}</tbody></table></div></section><div class="two-columns spaced"><section class="panel detail-body"><h2>组织列表</h2>{% for department in departments %}<div class="list-row"><strong>{{ department.name }}</strong><span>{{ department.location }}</span></div>{% endfor %}</section><section class="panel detail-body"><h2>新增学院 / 服务组织</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">新增组织</button></form></section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><span class="eyebrow">ORGANIZATION & ACCESS</span><h1>组织与权限</h1><p>按职责分配权限，每一次变更都会留下审计记录。</p></div>
+<section class="panel detail-body">
+  <h2>校园成员</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="校园成员表格，可横向滚动"><table class="member-table"><thead><tr><th>账号</th><th>昵称</th><th>组织</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>
+  {% for member in users %}<tr><td>{{ member.username }}</td><td>{{ member.label }}</td><td>{{ member.department|default:'未分配' }}</td><td>{{ member.get_role_display }}</td><td>{% if member.is_active %}启用{% else %}停用{% endif %}</td><td>{% if member != user %}<a href="{% url 'user_edit' member.pk %}">管理 →</a>{% else %}当前账号{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<div class="two-columns spaced">
+  <section class="panel detail-body">
+    <h2>组织列表</h2><p class="subtle">可编辑组织名称与服务地点。有关联成员或核验历史的组织受删除保护。</p>
+    {% for department in departments %}
+    <div class="organization-row">
+      <div><strong>{{ department.name }}</strong><p class="subtle">{{ department.location|default:'未填写服务地点' }}</p></div>
+      <div class="management-actions"><a class="text-link" href="{% url 'department_edit' department.pk %}">编辑</a><a class="text-link" href="{% url 'department_delete' department.pk %}">删除</a></div>
+    </div>
+    {% empty %}<p class="subtle">尚未建立组织，请先新增学院或校园服务组织。</p>{% endfor %}
+  </section>
+  <section class="panel detail-body"><h2>新增学院 / 服务组织</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">新增组织</button></form></section>
+</div>
+{% endblock %}

@@ -22,18 +22,33 @@ LABELS = {
     'S13': '他人撤回返回404', 'S14': 'GET退出不改状态', 'S15': '拒绝同校园编号重复认证',
     'S16': '请假隐私与自审保护', 'S17': '日志不包含私密凭证',
     'S18': '默认忽略伪造转发IP', 'S19': '可信代理模式记录实际IP',
+    'F28': '编辑组织保留成员关联与审计', 'F29': '删除空组织并审计',
+    'F30': '编辑已发布公告保留作者', 'F31': '归档编辑与重新发布及幂等审计',
+    'F32': '公告管理分页保留管理参数', 'F33': '系统管理员管理其他作者公告',
+    'S20': '非系统管理员禁止编辑删除组织', 'S21': '成员引用阻止组织删除且模型级保护',
+    'S22': '各状态核验历史阻止组织删除', 'S23': '重复组织名编辑拒绝且不写审计',
+    'S24': '其他作者公告禁止越权改写发布撤回', 'S25': '归档公告不泄漏给访客学生及其他作者',
+    'S26': '公告脚本转义且作者发布状态白名单', 'S27': '管理接口CSRF及GET不修改数据',
+    'S28': '学生无公告写权限即使曾为作者', 'S29': '公告无效编辑不写入部分数据',
+    'S30': '编辑期间交错撤回不被旧发布状态覆盖',
+    'R01': '副本恢复一致且原库不变并识别数据变化',
+    'R02': '拒绝缺失原库和覆盖已有输出', 'R03': '外键损坏时恢复验证失败',
 }
 
 if __name__ == '__main__':
-    module = ast.parse((ROOT / 'test/test_platform.py').read_text(encoding='utf-8'))
+    total = 0
     with (ROOT / 'test/test-cases.csv').open('w', encoding='utf-8-sig', newline='') as handle:
         writer = csv.writer(handle)
         writer.writerow(['编号', '类型', '场景', '自动化方法', '预期', '实际结果依据'])
-        for node in ast.walk(module):
-            if isinstance(node, ast.FunctionDef) and node.name.startswith('test_'):
-                key = node.name.split('_')[1]
-                writer.writerow([key, '功能' if key.startswith('F') else '安全', LABELS[key],
-                                 node.name, '通过方法内业务/状态/权限断言', '见django-tests.txt对应方法结果'])
+        for path in sorted((ROOT / 'test').glob('test_*.py')):
+            module = ast.parse(path.read_text(encoding='utf-8'))
+            for node in ast.walk(module):
+                if isinstance(node, ast.FunctionDef) and node.name.startswith('test_'):
+                    key = node.name.split('_')[1]
+                    category = {'F': '功能', 'S': '安全', 'R': '恢复'}[key[0]]
+                    writer.writerow([key, category, LABELS[key],
+                                     node.name, '通过方法内业务/状态/权限断言', '见django-tests.txt对应方法结果'])
+                    total += 1
     report = (ROOT / 'docs/03-威胁建模报告.md').read_text(encoding='utf-8')
     with (ROOT / 'docs/threat/threats.csv').open('w', encoding='utf-8-sig', newline='') as handle:
         writer = csv.writer(handle)
@@ -45,4 +60,4 @@ if __name__ == '__main__':
             scene, risk = scenario.rsplit('，', 1)
             fix, location = counter.split('；', 1) if '；' in counter else (counter, '见设计说明书及对策')
             writer.writerow([key, element, stride, scene, risk, fix, location, state, verify])
-    print('已生成46条测试用例索引与12条STRIDE定稿威胁（CSV带UTF-8 BOM）。')
+    print(f'已生成{total}条测试用例索引与STRIDE定稿威胁（CSV带UTF-8 BOM）。')

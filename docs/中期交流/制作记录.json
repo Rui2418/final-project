@@ -1,0 +1,63 @@
+{
+  "created_at": "2026-12-12T14:07:51.742439+00:00",
+  "slides": 6,
+  "target_seconds": 390,
+  "requirement_minutes": "5–8",
+  "editable_text_and_shapes": true,
+  "screenshots": "real local demo artifacts",
+  "members": [
+    {
+      "name": "钟睿",
+      "student_id": "524031910549",
+      "role": "组长",
+      "task_role": "组长／项目统筹与部署负责人",
+      "assignment": "统筹·部署·汇报",
+      "presentation_role": "主讲，6页约6分30秒"
+    },
+    {
+      "name": "汪启瑞",
+      "student_id": "524031910395",
+      "role": "成员",
+      "task_role": "需求设计与页面负责人（A）",
+      "assignment": "需求·UML·页面",
+      "presentation_role": "需求与设计材料准备、相关问答支持"
+    },
+    {
+      "name": "王麒鸿",
+      "student_id": "524031910149",
+      "role": "成员",
+      "task_role": "后端与业务安全负责人（B）",
+      "assignment": "后端·权限·安全编码",
+      "presentation_role": "业务实现材料准备、相关问答支持"
+    },
+    {
+      "name": "葛庆晔",
+      "student_id": "524031910258",
+      "role": "成员",
+      "task_role": "测试与安全负责人（C）",
+      "assignment": "测试·扫描·复验",
+      "presentation_role": "测试证据准备、相关问答支持"
+    }
+  ],
+  "member_source": "成员名单.md",
+  "topics": [
+    "01  项目题目",
+    "02  需求分析",
+    "03  设计成果",
+    "04  编码成果",
+    "05  测试成果",
+    "06  后续规划"
+  ],
+  "project_name": "校园失物招领与可信认证平台",
+  "validation": {
+    "zip_integrity": "PASS",
+    "xml_parse": "PASS",
+    "relationship_targets": "PASS",
+    "preview_text_overflow": [],
+    "html_preview_pages": 6,
+    "speaker_notes_pages": 6,
+    "member_roster_and_assignments_match_source": true,
+    "project_name_consistent": true,
+    "native_office_render": "not run; preview rendered from shared layout data"
+  }
+}

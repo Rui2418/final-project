@@ -1,9 +1,9 @@
 {% load static %}<!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#245b48"><title>{% block title %}拾光 · 校园失物招领与可信认证平台{% endblock %}</title><link rel="stylesheet" href="{% static 'css/site.css' %}"><script src="{% static 'js/site.js' %}" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#245b48"><title>{% block title %}校园失物招领与可信认证平台{% endblock %}</title><link rel="stylesheet" href="{% static 'css/site.css' %}"><script src="{% static 'js/site.js' %}" defer></script></head>
 <body>
 <aside class="sidebar">
-  <a href="{% url 'home' %}" class="brand"><span class="brand-icon">拾</span><span>拾光<small>让美好，失而复得</small></span></a>
+  <a href="{% url 'home' %}" class="brand"><span class="brand-icon">⌂</span><span class="brand-name">校园失物招领<small>与可信认证平台</small></span></a>
   <span class="nav-caption">CAMPUS COMMUNITY</span>
   <nav aria-label="主导航">
     <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}"><span>▦</span>失物广场</a>
@@ -14,10 +14,10 @@
     {% if user.is_manager %}<span class="nav-caption">MANAGEMENT</span><a href="{% url 'dashboard' %}"><span>▣</span>管理工作台</a>{% endif %}
     {% if user.role == 'admin' %}<a href="{% url 'organization' %}"><span>♙</span>组织与权限</a><a href="{% url 'audit' %}"><span>☷</span>安全审计</a>{% endif %}
   </nav>
-  <div class="sidebar-bottom"><div class="little-leaf">✧</div><strong>每一份善意，都值得被看见</strong><p>连接校园里的你我<br>让寻找少一点等待</p><span class="mini-label">SHIGUANG · CAMPUS</span></div>
+  <div class="sidebar-bottom"><div class="little-leaf">✧</div><strong>每一份善意，都值得被看见</strong><p>连接校园里的你我<br>让寻找少一点等待</p><span class="mini-label">CAMPUS SERVICE</span></div>
 </aside>
 <div class="app-shell">
 <header class="topbar"><div class="campus-label"><span class="campus-mark">⌂</span>校园互助服务中心<span class="top-divider"></span><span class="subtle">每一次归还，都是一次温暖的相遇</span></div><div class="account">{% if user.is_authenticated %}<a class="account-name" href="{% url 'mine' %}"><span class="avatar">{{ user.label|slice:':1' }}</span>{{ user.label }}<span class="role-label">{{ user.get_role_display }}</span></a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button">退出</button></form>{% else %}<span class="subtle">你好，校园同行者</span><a class="button button-small" href="{% url 'login' %}">登录 / 注册</a>{% endif %}</div></header>
 <main>{% for message in messages %}<div class="message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}</main>
-<footer><span>© {% now 'Y' %} 拾光 SHIGUANG</span><span>校园失物招领与可信认证平台 · 课程项目初版</span><a href="{% url 'notices' %}">服务指引 ↗</a></footer>
+<footer><span>© {% now 'Y' %} CAMPUS SERVICE</span><span>校园失物招领与可信认证平台 · 课程项目初版</span><a href="{% url 'notices' %}">服务指引 ↗</a></footer>
 </div></body></html>

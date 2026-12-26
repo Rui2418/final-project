@@ -19,7 +19,7 @@ class User(AbstractUser):
 
     display_name = models.CharField('姓名 / 昵称', max_length=30)
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.STUDENT)
-    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True)
+    department = models.ForeignKey(Department, on_delete=models.PROTECT, null=True, blank=True)
     verified = models.BooleanField('已通过校园身份审核', default=False)
 
     @property

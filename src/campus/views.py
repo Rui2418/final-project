@@ -6,6 +6,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -90,7 +91,7 @@ def register(request):
             audit(request, 'account.register', user.pk)
         messages.success(request, '注册成功。完成校园身份审核后即可发布和认领物品。')
         return redirect('verification')
-    return form_page(request, form, '加入拾光', '创建账号，让遗失的美好重新相遇。', '创建账号')
+    return form_page(request, form, '注册账号', '创建账号，让遗失的美好重新相遇。', '创建账号')
 
 @login_required
 @require_POST
@@ -295,7 +296,14 @@ def verification_review(request, pk):
     return redirect('dashboard')
 
 def notices(request):
-    return render(request, 'campus/notices.html', {'notices': Notice.objects.filter(published=True).select_related('author')})
+    managing = request.user.is_authenticated and request.user.is_manager and request.GET.get('manage') == '1'
+    queryset = editable_notices(request) if managing else Notice.objects.filter(published=True)
+    page = Paginator(queryset.select_related('author'), 20).get_page(request.GET.get('page'))
+    return render(request, 'campus/notices.html', {'notices': page, 'managing': managing})
+
+
+def editable_notices(request):
+    return Notice.objects.all() if request.user.role == User.Role.ADMIN else Notice.objects.filter(author=request.user)
 
 @role_required()
 def notice_create(request):
@@ -311,14 +319,44 @@ def notice_create(request):
     return form_page(request, form, '发布校园公告', button='发布公告')
 
 @role_required()
+@require_http_methods(['GET', 'POST'])
+def notice_edit(request, pk):
+    obj = get_object_or_404(editable_notices(request), pk=pk)
+    form = NoticeForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            # Content edits must not overwrite a withdrawal made after loading.
+            form.save(commit=False).save(update_fields=['title', 'content'])
+            audit(request, 'notice.updated', obj.pk)
+        messages.success(request, '公告内容已更新。已撤回的公告需点击重新发布后才会公开。')
+        return redirect('/notices/?manage=1')
+    return form_page(request, form, '编辑校园公告', '保存内容不会改变公告的发布状态。',
+                     back_url='/notices/?manage=1', back_label='返回公告管理')
+
+
+@role_required()
+@require_POST
+def notice_publish(request, pk):
+    with transaction.atomic():
+        obj = get_object_or_404(editable_notices(request).select_for_update(), pk=pk)
+        if not obj.published:
+            obj.published = True
+            obj.save(update_fields=['published'])
+            audit(request, 'notice.republished', obj.pk)
+            messages.success(request, '公告已重新发布。')
+    return redirect('/notices/?manage=1')
+
+
+@role_required()
 @require_POST
 def notice_withdraw(request, pk):
-    queryset = Notice.objects.all() if request.user.role == 'admin' else Notice.objects.filter(author=request.user)
     with transaction.atomic():
-        obj = get_object_or_404(queryset, pk=pk)
-        obj.published = False
-        obj.save(update_fields=['published'])
-        audit(request, 'notice.withdrawn', obj.pk)
+        obj = get_object_or_404(editable_notices(request).select_for_update(), pk=pk)
+        if obj.published:
+            obj.published = False
+            obj.save(update_fields=['published'])
+            audit(request, 'notice.withdrawn', obj.pk)
+            messages.success(request, '公告已撤回，可在公告管理中编辑并重新发布。')
     return redirect('notices')
 
 @role_required(admin=True)
@@ -328,8 +366,46 @@ def organization(request):
         with transaction.atomic():
             obj = form.save()
             audit(request, 'department.created', obj.pk)
+        messages.success(request, '组织已新增。')
         return redirect('organization')
-    return render(request, 'campus/organization.html', {'departments': Department.objects.all(), 'users': User.objects.select_related('department'), 'form': form})
+    return render(request, 'campus/organization.html', {'departments': Department.objects.order_by('name'), 'users': User.objects.select_related('department'), 'form': form})
+
+
+@role_required(admin=True)
+@require_http_methods(['GET', 'POST'])
+def department_edit(request, pk):
+    obj = get_object_or_404(Department, pk=pk)
+    form = DepartmentForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            form.save()
+            audit(request, 'department.updated', obj.pk)
+        messages.success(request, '组织信息已更新，成员及历史核验记录继续关联此组织。')
+        return redirect('organization')
+    return form_page(request, form, '编辑组织 · ' + obj.name,
+                     back_url='/organization/', back_label='返回组织与权限')
+
+
+@role_required(admin=True)
+@require_http_methods(['GET', 'POST'])
+def department_delete(request, pk):
+    obj = get_object_or_404(Department, pk=pk)
+    if request.method == 'POST':
+        try:
+            with transaction.atomic():
+                obj = get_object_or_404(Department.objects.select_for_update(), pk=pk)
+                target = obj.pk
+                obj.delete()
+                audit(request, 'department.deleted', target)
+            messages.success(request, '空组织已删除。')
+        except (ProtectedError, IntegrityError):
+            messages.error(request, '该组织仍有关联成员或身份核验记录，不能删除。请先调整成员归属；历史核验记录需保留。')
+        return redirect('organization')
+    return render(request, 'campus/department_delete.html', {
+        'department': obj,
+        'member_count': obj.user_set.count(),
+        'verification_count': obj.verification_set.count(),
+    })
 
 @role_required(admin=True)
 def user_edit(request, pk):

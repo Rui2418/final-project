@@ -1,5 +1,6 @@
 """Create a consistent, timestamped SQLite backup without overwriting existing files."""
 from datetime import datetime
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -13,8 +14,8 @@ if __name__ == '__main__':
     directory = ROOT / 'release/backups'
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / (datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '.sqlite3')
-    with sqlite3.connect(source.as_uri() + '?mode=ro', uri=True) as database:
-        with sqlite3.connect(target) as destination:
+    with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as database:
+        with closing(sqlite3.connect(target)) as destination:
             database.backup(destination)
             result = destination.execute('PRAGMA integrity_check').fetchone()[0]
     if result != 'ok':
