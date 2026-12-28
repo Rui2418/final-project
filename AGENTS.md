@@ -12,7 +12,7 @@
 |---|---|---|
 | 页面与表单 | [路由](src/campus/urls.py) → [视图](src/campus/views.py) → [模板](src/templates/campus/) | 对照 [表单](src/campus/forms.py) 的字段、报错和 POST 目标。按钮显隐之外，服务端也要校验权限。 |
 | 认领与归还 | [模型](src/campus/models.py)、[服务](src/campus/services.py)、视图中的 claim_create、claim_review、claim_complete | 申请人、发布者与审核人分开验证。拒绝自审、重复审批和非法状态迁移，核对业务与审计记录。 |
-| 组织与公告 | 视图中的 department_delete、managed_notices、notice_edit | 有关联记录的组织不可删除。核对作者、其他管理员和撤回后的编辑权限。 |
+| 组织与公告 | 视图中的 department_delete、editable_notices、notice_edit | 有关联记录的组织不可删除。核对作者、其他管理员和撤回后的编辑权限。 |
 | 部署与恢复 | [配置](src/config/)、[部署模板](release/)、[备份脚本](tools/backup_db.py)、[运维手册](docs/06-部署与运维手册.md) | 在隔离副本验证恢复。不要把本机密码、数据库、密钥或证书提交到仓库。 |
 
 ## 后端分支交接重点
