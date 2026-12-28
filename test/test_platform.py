@@ -34,6 +34,12 @@ class PlatformTests(TestCase):
         self.assertContains(self.client.get('/', {'q': '保温杯'}), '绿色保温杯')
         self.assertNotContains(self.client.get('/', {'q': '不存在'}), '绿色保温杯')
 
+        self.assertEqual(self.client.get('/', {'q': '字' * 100}).status_code, 200)
+        for params in ({'q': '字' * 101}, {'kind': 'unknown'}, {'category': 'unknown'}, {'status': 'withdrawn'}):
+            self.assertEqual(self.client.get('/', params).status_code, 400)
+        self.sign_in(self.admin)
+        self.assertEqual(self.client.get('/organization/', {'q': '字' * 101}).status_code, 400)
+
     def test_F03_filter_kind(self):
         self.assertNotContains(self.client.get('/', {'kind': 'lost'}), '绿色保温杯')
 
@@ -45,11 +51,13 @@ class PlatformTests(TestCase):
 
     def test_F06_login(self):
         self.assertRedirects(self.client.post('/login/', {'username': 'alice', 'password': self.password}), '/')
-        self.assertTrue(AuditLog.objects.filter(action='login.success').exists())
+        event = AuditLog.objects.get(action='login.success')
+        self.assertEqual((event.actor, event.target), (self.student, str(self.student.pk)))
 
     def test_F07_logout(self):
         self.sign_in()
         self.assertRedirects(self.client.post('/logout/'), '/')
+        self.assertEqual(AuditLog.objects.get(action='logout').target, str(self.student.pk))
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_F08_registration(self):
@@ -161,6 +169,8 @@ class PlatformTests(TestCase):
         self.student.refresh_from_db()
         self.assertTrue(check_password('AnotherCampus456!', self.student.password))
 
+        self.assertEqual(AuditLog.objects.get(action='password.changed').target, str(self.student.pk))
+
     def test_F26_mine_scoped(self):
         self.sign_in()
         self.assertNotContains(self.client.get('/mine/'), '绿色保温杯')
@@ -210,6 +220,11 @@ class PlatformTests(TestCase):
         self.assertTrue(LoginThrottle.objects.filter(locked_until__gt=timezone.now()).exists())
         self.client.post('/login/', {'username': 'alice', 'password': self.password})
         self.assertNotIn('_auth_user_id', self.client.session)
+
+        blocked = AuditLog.objects.get(action='login.blocked')
+        self.assertRegex(blocked.target, r'^account:[0-9a-f]{64}$')
+        self.assertFalse(AuditLog.objects.filter(action='login.failed').exclude(target=blocked.target).exists())
+        self.assertIsNone(blocked.actor)
 
     def test_S07_illegal_transition(self):
         obj = self.claim()
@@ -493,3 +508,33 @@ class PlatformTests(TestCase):
         self.assertEqual(obj.content, '更新内容')
         self.assertFalse(obj.published)
         self.assertNotContains(self.client.get('/notices/'), '更新内容')
+
+
+class CredentialValidationTests(TestCase):
+    def test_credential_boundaries(self):
+        username = 'u' * 150
+        password = ' A9' + 'x' * 1020 + ' '
+        user = User.objects.create_user(username=username, password=password)
+        for name, secret in ((username + 'x', password), (username, password + 'x')):
+            response = self.client.post('/login/', {'username': name, 'password': secret})
+            self.assertContains(response, '暂时无法登录')
+            self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertFalse(AuditLog.objects.filter(action='login.success').exists())
+        self.assertRedirects(self.client.post('/login/', {'username': username, 'password': password}), '/')
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
+
+    def test_new_password_length_limit(self):
+        secret = 'A9' + 'x' * 1023
+        response = self.client.post('/register/', {
+            'username': 'lengthcheck', 'display_name': '测试', 'password1': secret, 'password2': secret,
+        })
+        self.assertIn('password2', response.context['form'].errors)
+        self.assertFalse(User.objects.filter(username='lengthcheck').exists())
+        user = User.objects.create_user(username='existing', password='TestCampus2026!')
+        self.client.force_login(user)
+        response = self.client.post('/password/', {
+            'old_password': 'TestCampus2026!', 'new_password1': secret, 'new_password2': secret,
+        })
+        self.assertIn('new_password2', response.context['form'].errors)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('TestCampus2026!'))

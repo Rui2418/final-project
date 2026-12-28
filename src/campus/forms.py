@@ -2,6 +2,25 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
 from .models import Claim, Department, Item, LeaveRequest, Notice, User, Verification
+from .validators import MAX_PASSWORD_LENGTH
+
+
+class LoginForm(forms.Form):
+    username = forms.CharField(max_length=User._meta.get_field('username').max_length)
+    password = forms.CharField(max_length=MAX_PASSWORD_LENGTH, strip=False, widget=forms.PasswordInput)
+
+
+class SearchForm(forms.Form):
+    q = forms.CharField(required=False, max_length=100)
+
+
+class ItemSearchForm(SearchForm):
+    kind = forms.ChoiceField(required=False, choices=Item.Kind.choices)
+    category = forms.ChoiceField(required=False, choices=Item.Category.choices)
+    status = forms.ChoiceField(required=False, choices=[
+        (status.value, status.label) for status in (Item.Status.OPEN, Item.Status.RETURNED)
+    ])
+
 
 class RegisterForm(UserCreationForm):
     class Meta:

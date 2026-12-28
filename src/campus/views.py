@@ -7,12 +7,15 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_http_methods
-from .forms import (ClaimForm, DepartmentForm, ItemForm, LeaveForm, NoticeForm,
+from .forms import (ClaimForm, DepartmentForm, ItemForm, ItemSearchForm, LeaveForm,
+                    LoginForm, NoticeForm, SearchForm,
                     RegisterForm, ReviewForm, UserRoleForm, VerificationForm)
 from .models import (AuditLog, Claim, Department, Item, LeaveRequest, LoginThrottle,
                      Notice, User, Verification)
@@ -45,17 +48,20 @@ def form_page(request, form, title, subtitle='', button='保存', **extra):
 
 def home(request):
     items = Item.objects.exclude(status=Item.Status.WITHDRAWN).select_related('publisher')
-    query = request.GET.get('q', '').strip()[:100]
-    kind = request.GET.get('kind', '')
-    category = request.GET.get('category', '')
-    status = request.GET.get('status', '')
+    search = ItemSearchForm(request.GET)
+    if not search.is_valid():
+        return HttpResponseBadRequest('搜索条件无效，关键词不能超过 100 个字符。')
+    query = search.cleaned_data['q']
+    kind = search.cleaned_data['kind']
+    category = search.cleaned_data['category']
+    status = search.cleaned_data['status']
     if query:
         items = items.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(location__icontains=query))
-    if kind in Item.Kind.values:
+    if kind:
         items = items.filter(kind=kind)
-    if category in Item.Category.values:
+    if category:
         items = items.filter(category=category)
-    if status in [Item.Status.OPEN, Item.Status.RETURNED]:
+    if status:
         items = items.filter(status=status)
     stats = {
         'open': Item.objects.filter(status='open').count(),
@@ -70,30 +76,40 @@ def home(request):
     })
 
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('home')
     error = ''
     if request.method == 'POST':
-        username = request.POST.get('username', '')[:150].strip()
-        password = request.POST.get('password', '')[:1024]
+        form = LoginForm(request.POST)
+        valid = form.is_valid()
+        username = form.cleaned_data.get('username', '')
         keys = throttle_keys(request, username)
-        if is_locked(keys):
-            error = '暂时无法登录，请核对账号密码或在 10 分钟后重试。'
-            audit(request, 'login.blocked')
+        if username:
+            target = 'account:' + salted_hmac('campus.login.audit', keys[0], algorithm='sha256').hexdigest()
         else:
-            user = authenticate(request, username=username, password=password)
+            # Invalid identifiers count against the source IP only.
+            keys = keys[1:]
+            target = 'invalid-account'
+        error = '暂时无法登录，请核对账号密码或在 10 分钟后重试。'
+        if is_locked(keys):
+            audit(request, 'login.blocked', target)
+        else:
+            user = authenticate(request, **form.cleaned_data) if valid else None
             if user is not None:
-                login(request, user)
-                LoginThrottle.objects.filter(key=keys[0]).delete()
-                audit(request, 'login.success')
+                with transaction.atomic():
+                    login(request, user)
+                    LoginThrottle.objects.filter(key=keys[0]).delete()
+                    audit(request, 'login.success', user.pk)
                 return redirect('home')
-            login_failed(keys)
-            audit(request, 'login.failed')
-            error = '暂时无法登录，请核对账号密码或在 10 分钟后重试。'
+            with transaction.atomic():
+                login_failed(keys)
+                audit(request, 'login.failed', target)
     return render(request, 'campus/login.html', {'error': error})
 
 @require_http_methods(['GET', 'POST'])
+@sensitive_post_parameters()
 def register(request):
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
@@ -114,18 +130,19 @@ def register(request):
 @login_required
 @require_POST
 def logout_view(request):
-    audit(request, 'logout')
+    audit(request, 'logout', request.user.pk)
     logout(request)
     return redirect('home')
 
 @login_required
+@sensitive_post_parameters()
 def password_change(request):
     form = PasswordChangeForm(request.user, request.POST or None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             user = form.save()
             update_session_auth_hash(request, user)
-            audit(request, 'password.changed')
+            audit(request, 'password.changed', user.pk)
         messages.success(request, '密码已更新。')
         return redirect('mine')
     return form_page(request, form, '修改密码', '请使用独立且不易猜测的密码。', '更新密码')
@@ -417,7 +434,10 @@ def organization(request):
         obj = form.save()
         audit(request, 'department.created', obj.pk)
         return redirect('organization')
-    query = request.GET.get('q', '').strip()[:100]
+    search = SearchForm(request.GET)
+    if not search.is_valid():
+        return HttpResponseBadRequest('搜索条件无效，关键词不能超过 100 个字符。')
+    query = search.cleaned_data['q']
     departments = Department.objects.order_by('name')
     if query:
         departments = departments.filter(Q(name__icontains=query) | Q(location__icontains=query))
