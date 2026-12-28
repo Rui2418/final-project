@@ -22,4 +22,5 @@ if __name__ == '__main__':
     failures += run(['-m', 'bandit', '-r', 'src', '-f', 'json', '-o', str(ROOT / 'test/bandit.json')], 'bandit-output.txt')
     prod_env = {**os.environ, 'DJANGO_DEBUG': 'false', 'DJANGO_SECRET_KEY': secrets.token_urlsafe(64)}
     failures += run(['manage.py', 'check', '--deploy', '--fail-level', 'WARNING'], 'deploy-check.txt', prod_env)
+    failures += run(['tools/build_evidence_tables.py'], 'evidence-index.txt')
     sys.exit(1 if failures else 0)

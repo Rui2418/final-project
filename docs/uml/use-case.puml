@@ -9,7 +9,7 @@ actor "系统管理员" as Admin
 Student --|> Guest
 Staff --|> Student
 Admin --|> Staff
-rectangle "拾光平台" {
+rectangle "平台" {
  usecase "注册/登录/修改密码\nFR-01" as Login
  usecase "浏览与检索物品\nFR-02" as Browse
  usecase "发布/撤回信息\nFR-03/04" as Publish

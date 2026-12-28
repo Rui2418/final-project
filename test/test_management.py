@@ -46,7 +46,7 @@ class ManagementTests(TestCase):
         self.assertFalse(AuditLog.objects.filter(action='department.updated').exists())
 
     def test_delete_empty(self):
-        self.assertEqual(self.client.get(self.delete).status_code, 405)
+        self.assertEqual(self.client.get(self.delete).status_code, 200)
         self.assertRedirects(self.client.post(self.delete), reverse('organization'))
         self.assertFalse(Department.objects.filter(pk=self.org.pk).exists())
         self.assertTrue(AuditLog.objects.filter(action='department.deleted', target=str(self.org.pk)).exists())
@@ -54,7 +54,7 @@ class ManagementTests(TestCase):
 
     def test_inactive_member_protected(self):
         User.objects.filter(pk=self.student.pk).update(is_active=False, department=self.org)
-        self.assertContains(self.client.post(self.delete, follow=True), '无法删除')
+        self.assertContains(self.client.post(self.delete, follow=True), '不能删除')
         self.student.refresh_from_db()
         self.assertEqual(self.student.department_id, self.org.pk)
         self.assertFalse(AuditLog.objects.filter(action='department.deleted').exists())
@@ -62,7 +62,7 @@ class ManagementTests(TestCase):
     def test_history_protected(self):
         record = Verification.objects.create(user=self.student, department=self.org, real_name='甲',
                                              campus_id='123456', status='rejected')
-        self.assertContains(self.client.post(self.delete, follow=True), '无法删除')
+        self.assertContains(self.client.post(self.delete, follow=True), '不能删除')
         record.refresh_from_db()
         self.assertEqual(record.department_id, self.org.pk)
 
@@ -80,7 +80,7 @@ class ManagementTests(TestCase):
             self.assertContains(self.client.get(reverse('notices')), self.update)
             self.assertContains(self.client.get(self.update), self.notice.title)
             data = {'title': user.username, 'content': '新正文', 'author': self.peer.pk, 'published': ''}
-            self.assertRedirects(self.client.post(self.update, data), reverse('notices'))
+            self.assertRedirects(self.client.post(self.update, data), reverse('notices') + '?manage=1')
             actual = Notice.objects.get(pk=self.notice.pk)
             self.assertEqual((actual.title, actual.content), (user.username, '新正文'))
             self.assertTrue(actual.published)
@@ -102,11 +102,12 @@ class ManagementTests(TestCase):
         response = self.client.post(self.update, {'title': ' ', 'content': '内容'})
         self.assertIn('title', response.context['form'].errors)
         self.client.post(reverse('notice_withdraw', args=[self.notice.pk]))
-        self.assertEqual(self.client.post(self.update, {'title': '修改', 'content': '内容'}).status_code, 404)
+        self.assertEqual(self.client.post(self.update, {'title': '修改', 'content': '内容'}).status_code, 302)
         self.notice.refresh_from_db()
         self.assertFalse(self.notice.published)
-        self.assertEqual(self.notice.title, '原标题')
-        self.assertFalse(AuditLog.objects.filter(action='notice.updated').exists())
+        self.assertEqual(self.notice.title, '修改')
+        self.assertNotContains(self.client.get(reverse('notices')), '修改')
+        self.assertTrue(AuditLog.objects.filter(action='notice.updated').exists())
 
     def test_csrf_required(self):
         client = Client(enforce_csrf_checks=True)

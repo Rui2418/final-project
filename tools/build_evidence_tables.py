@@ -22,6 +22,17 @@ LABELS = {
     'S13': '他人撤回返回404', 'S14': 'GET退出不改状态', 'S15': '拒绝同校园编号重复认证',
     'S16': '请假隐私与自审保护', 'S17': '日志不包含私密凭证',
     'S18': '默认忽略伪造转发IP', 'S19': '可信代理模式记录实际IP',
+    'F28': '编辑组织保留成员关联与审计', 'F29': '删除空组织并审计',
+    'F30': '编辑已发布公告保留作者', 'F31': '归档编辑与重新发布及幂等审计',
+    'F32': '公告管理分页保留管理参数', 'F33': '系统管理员管理其他作者公告',
+    'S20': '非系统管理员禁止编辑删除组织', 'S21': '成员引用阻止组织删除且模型级保护',
+    'S22': '各状态核验历史阻止组织删除', 'S23': '重复组织名编辑拒绝且不写审计',
+    'S24': '其他作者公告禁止越权改写发布撤回', 'S25': '归档公告不泄漏给访客学生及其他作者',
+    'S26': '公告脚本转义且作者发布状态白名单', 'S27': '管理接口CSRF及GET不修改数据',
+    'S28': '学生无公告写权限即使曾为作者', 'S29': '公告无效编辑不写入部分数据',
+    'S30': '编辑期间交错撤回不被旧发布状态覆盖',
+    'R01': '副本恢复一致且原库不变并识别数据变化',
+    'R02': '拒绝缺失原库和覆盖已有输出', 'R03': '外键损坏时恢复验证失败',
 }
 
 
@@ -35,7 +46,7 @@ EXTRA_CASES = {
     'test_department_admin_only': ('M06', '组织维护仅限系统管理员'),
     'test_author_and_admin_edit': ('M07', '公告编辑保留作者与发布时间'),
     'test_other_users_cannot_edit': ('M08', '限制非作者与学生编辑公告'),
-    'test_invalid_or_withdrawn': ('M09', '无效内容或已撤回公告不可更新'),
+    'test_invalid_or_withdrawn': ('M09', '拒绝无效内容，归档编辑后仍不公开'),
     'test_csrf_required': ('M10', '组织和公告写入要求 CSRF 令牌'),
     'test_evidence_scope': ('A01', '凭证可见范围和缓存控制'),
     'test_demotion_applies_to_existing_session': ('A02', '降级后收回旧会话的管理权限'),
@@ -45,12 +56,12 @@ EXTRA_CASES = {
     'test_only_applicant_completes_once': ('A06', '本人确认收取且只记一次成功审计'),
     'test_lost_item_cannot_enter_handover': ('A07', '寻物信息不能进入交接'),
     'test_withdrawn_claim_navigation': ('A08', '撤回后申请人返回个人记录，授权人员保留详情入口'),
-    'test_busy_rolls_back_and_allows_manual_retry': ('R01', '写锁失败回滚，人工重提不重复写入'),
-    'test_completion_failure_restores_other_applications': ('R02', '确认失败恢复主申请、物品和关联申请'),
-    'test_unrelated_database_errors_are_not_classified_as_busy': ('R03', '其他数据库异常不误判为锁冲突'),
-    'test_second_review_cannot_overwrite_first_decision': ('R04', '重复审批不能覆盖首次决定'),
+    'test_busy_rolls_back_and_allows_manual_retry': ('T01', '写锁失败回滚，人工重提不重复写入'),
+    'test_completion_failure_restores_other_applications': ('T02', '确认失败恢复主申请、物品和关联申请'),
+    'test_unrelated_database_errors_are_not_classified_as_busy': ('T03', '其他数据库异常不误判为锁冲突'),
+    'test_second_review_cannot_overwrite_first_decision': ('T04', '重复审批不能覆盖首次决定'),
 }
-TYPES = {'F': '功能', 'S': '安全', 'M': '组织与公告', 'A': '授权与状态', 'R': '事务与异常'}
+TYPES = {'F': '功能', 'S': '安全', 'M': '组织与公告', 'A': '授权与状态', 'R': '恢复', 'T': '事务与异常'}
 
 
 def case_rows():
@@ -78,7 +89,7 @@ def case_rows():
 
 
 if __name__ == '__main__':
-    rows = sorted(case_rows(), key=lambda row: ('FSMAR'.index(row[0][0]), row[0]))
+    rows = sorted(case_rows(), key=lambda row: ('FSMART'.index(row[0][0]), row[0]))
     with (ROOT / 'test/test-cases.csv').open('w', encoding='utf-8-sig', newline='') as handle:
         writer = csv.writer(handle, lineterminator='\n')
         writer.writerow(['编号', '类型', '场景', '方法路径', '预期', '独立复验命令'])

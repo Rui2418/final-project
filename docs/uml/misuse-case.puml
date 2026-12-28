@@ -3,7 +3,7 @@
 left to right direction
 title 图3 滥用用例与安全对策
 actor "攻击者" as Attacker
-rectangle "拾光平台" {
+rectangle "平台" {
  usecase "登录" as Login
  usecase "读取认领凭证/管理角色" as Access
  usecase "发布与检索内容" as Content

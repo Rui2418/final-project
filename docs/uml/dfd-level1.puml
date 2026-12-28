@@ -1,7 +1,7 @@
 @startuml
 !pragma layout smetana
 left to right direction
-title 图9 拾光一层数据流图与信任边界
+title 图9 一层数据流图与信任边界
 skinparam rectangleBorderColor #7A8F69
 actor "访客/学生" as Student
 actor "服务站管理员" as Staff

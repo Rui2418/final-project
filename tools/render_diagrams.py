@@ -22,7 +22,7 @@ def encode(source):
 def render(path):
     try:
         url = 'https://www.plantuml.com/plantuml/png/' + encode(path.read_text(encoding='utf-8'))
-        request = Request(url, headers={'User-Agent': 'Shiguang-course-diagram/0.1'})
+        request = Request(url, headers={'User-Agent': 'CampusLostFound-course-diagram/0.1'})
         with urlopen(request, timeout=40) as response:
             body = response.read()
             if response.status != 200 or not body.startswith(b'\x89PNG'):

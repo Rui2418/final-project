@@ -1,0 +1,86 @@
+{
+  "status": "PASS",
+  "scope": "local SQLite copies; not a production failover",
+  "executed_at": "2026-12-12T13:28:45.512481+00:00",
+  "elapsed_seconds": 0.037,
+  "source_open_mode": "read-only",
+  "source_replaced": false,
+  "integrity_check": "ok",
+  "foreign_key_check": "ok",
+  "schema_and_row_digests_match": true,
+  "schema_sha256": "f827012f06c70a210bf0e312cdd8365a52d435294faccdfb412a85cfd41c7cd2",
+  "tables": {
+    "auth_group": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "auth_group_permissions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "auth_permission": {
+      "rows": 52,
+      "sha256": "c7aec61b91138099bd73457ab0af0eb988704d8a9412149db64ca3d4e1970e83"
+    },
+    "campus_auditlog": {
+      "rows": 94,
+      "sha256": "d993029fd24806919cdc37524a6f1e375d26a7031de146351ab5e5f59b5afb36"
+    },
+    "campus_claim": {
+      "rows": 5,
+      "sha256": "6c2429d6e588d5ceb51e61e1efa1e5e08fdfebf92e6f2eae31cf3cce95889629"
+    },
+    "campus_department": {
+      "rows": 3,
+      "sha256": "1590066c872cd391b29d3ab2a1b1a6a74e581ecfb54c6dd57e1221e02f87c9cc"
+    },
+    "campus_item": {
+      "rows": 13,
+      "sha256": "c9f9d04e7c67987d6f4d451f01dc6d285472b30f5701064f8d75be16fe7f86da"
+    },
+    "campus_leaverequest": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "campus_loginthrottle": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "campus_notice": {
+      "rows": 6,
+      "sha256": "a3212d00b40fdeed7daaaefabf8d9c61a385d9557d944f60545c839ed78e16d7"
+    },
+    "campus_user": {
+      "rows": 5,
+      "sha256": "b75cc60eb8017622d7a369c63c2893bb719b95c441fbe9d3fcdce374b5efc868"
+    },
+    "campus_user_groups": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "campus_user_user_permissions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "campus_verification": {
+      "rows": 1,
+      "sha256": "e28248cff5a71f0150235a856248d7b00ed359b8e5d122d2305b0d0d22e452ea"
+    },
+    "django_content_type": {
+      "rows": 13,
+      "sha256": "5467d319ecad803a0d7bcfbf2b9d90009349038d88aaf28d5c11f4f7bb13e6cb"
+    },
+    "django_migrations": {
+      "rows": 17,
+      "sha256": "254d7f3602e822f16d1c30203654f0d5249c434874bc97ebdda33973f3433c3e"
+    },
+    "django_session": {
+      "rows": 8,
+      "sha256": "60c3610aba4fa7abacd97bd97189a921bc43b1a4372f68466f2f3c7f5fecb866"
+    },
+    "sqlite_sequence": {
+      "rows": 9,
+      "sha256": "0ecf9343ff23d08acfaf65eb3a6ea044be771e5bc7746333ab20238b1e172013"
+    }
+  }
+}

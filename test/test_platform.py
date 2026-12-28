@@ -1,9 +1,12 @@
 from datetime import timedelta
+from unittest.mock import patch
 from django.contrib.auth.hashers import check_password
+from django.db.models.deletion import ProtectedError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from campus.models import AuditLog, Claim, Department, Item, LeaveRequest, LoginThrottle, Notice, User, Verification
+from campus.forms import NoticeForm
 
 class PlatformTests(TestCase):
     @classmethod
@@ -283,3 +286,210 @@ class PlatformTests(TestCase):
     def test_S19_trusted_proxy_client_ip(self):
         self.client.post('/login/', {'username': 'alice', 'password': 'wrong'}, HTTP_X_FORWARDED_FOR='203.0.113.9')
         self.assertEqual(AuditLog.objects.get(action='login.failed').ip, '203.0.113.9')
+
+    def test_F28_department_edit_preserves_relations(self):
+        self.student.department = self.department
+        self.student.save()
+        self.sign_in(self.admin)
+        response = self.client.post(reverse('department_edit', args=[self.department.pk]),
+                                    {'name': '校园互助中心', 'location': '学生活动楼'})
+        self.assertRedirects(response, '/organization/')
+        self.department.refresh_from_db()
+        self.student.refresh_from_db()
+        self.assertEqual(self.department.name, '校园互助中心')
+        self.assertEqual(self.student.department_id, self.department.pk)
+        self.assertTrue(AuditLog.objects.filter(action='department.updated', target=str(self.department.pk)).exists())
+
+    def test_F29_delete_empty_department(self):
+        self.sign_in(self.admin)
+        pk = self.department.pk
+        self.assertRedirects(self.client.post(reverse('department_delete', args=[pk])), '/organization/')
+        self.assertFalse(Department.objects.filter(pk=pk).exists())
+        self.assertTrue(AuditLog.objects.filter(action='department.deleted', target=str(pk)).exists())
+
+    def test_F30_notice_edit_preserves_author(self):
+        obj = Notice.objects.create(title='原公告', content='原内容', author=self.staff)
+        self.sign_in(self.staff)
+        self.assertRedirects(self.client.post(reverse('notice_edit', args=[obj.pk]),
+                            {'title': '更新领取时间', 'content': '周五下午开放'}), '/notices/?manage=1')
+        obj.refresh_from_db()
+        self.assertTrue(obj.published)
+        self.assertEqual(obj.author_id, self.staff.pk)
+        self.assertContains(self.client.get('/notices/'), '周五下午开放')
+        self.assertTrue(AuditLog.objects.filter(action='notice.updated', target=str(obj.pk)).exists())
+
+    def test_F31_archived_notice_edit_and_republish(self):
+        obj = Notice.objects.create(title='撤回待改', content='旧内容', author=self.staff, published=False)
+        self.sign_in(self.staff)
+        self.client.post(reverse('notice_edit', args=[obj.pk]), {'title': '重新开放', 'content': '新领取指引'})
+        obj.refresh_from_db()
+        self.assertFalse(obj.published)
+        self.assertNotContains(self.client.get('/notices/'), '新领取指引')
+        self.client.post(reverse('notice_publish', args=[obj.pk]))
+        self.client.post(reverse('notice_publish', args=[obj.pk]))
+        self.assertContains(self.client.get('/notices/'), '新领取指引')
+        self.assertEqual(AuditLog.objects.filter(action='notice.republished', target=str(obj.pk)).count(), 1)
+        self.client.post(reverse('notice_withdraw', args=[obj.pk]))
+        self.client.post(reverse('notice_withdraw', args=[obj.pk]))
+        self.assertEqual(AuditLog.objects.filter(action='notice.withdrawn', target=str(obj.pk)).count(), 1)
+
+    def test_F32_notice_management_pagination(self):
+        Notice.objects.bulk_create([Notice(title=f'历史公告{i}', content='归档内容', author=self.staff,
+                                          published=False) for i in range(21)])
+        self.sign_in(self.staff)
+        first = self.client.get('/notices/?manage=1')
+        self.assertEqual(len(first.context['notices']), 20)
+        self.assertContains(first, 'manage=1&amp;page=2')
+        second = self.client.get('/notices/?manage=1&page=2')
+        self.assertEqual(len(second.context['notices']), 1)
+        self.assertContains(second, '已撤回')
+
+    def test_F33_admin_manages_other_authors_notice(self):
+        obj = Notice.objects.create(title='服务站公告', content='旧内容', author=self.staff, published=False)
+        self.sign_in(self.admin)
+        self.assertContains(self.client.get('/notices/?manage=1'), '服务站公告')
+        self.client.post(reverse('notice_edit', args=[obj.pk]), {'title': '系统修订', 'content': '修订指引'})
+        self.client.post(reverse('notice_publish', args=[obj.pk]))
+        obj.refresh_from_db()
+        self.assertEqual(obj.author_id, self.staff.pk)
+        self.assertTrue(obj.published)
+        self.assertEqual(AuditLog.objects.get(action='notice.updated').actor_id, self.admin.pk)
+
+    def test_S20_department_management_role_boundary(self):
+        for user in [self.student, self.staff]:
+            self.sign_in(user)
+            for route in ['department_edit', 'department_delete']:
+                url = reverse(route, args=[self.department.pk])
+                with self.subTest(role=user.role, route=route):
+                    self.assertEqual(self.client.get(url).status_code, 403)
+                    self.assertEqual(self.client.post(url, {'name': '恶意改名'}).status_code, 403)
+        self.department.refresh_from_db()
+        self.assertEqual(self.department.name, '计算机学院')
+
+    def test_S21_department_member_delete_protection(self):
+        self.student.department = self.department
+        self.student.save()
+        self.sign_in(self.admin)
+        response = self.client.post(reverse('department_delete', args=[self.department.pk]), follow=True)
+        self.assertContains(response, '不能删除')
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.department_id, self.department.pk)
+        self.assertFalse(AuditLog.objects.filter(action='department.deleted').exists())
+        with self.assertRaises(ProtectedError):
+            self.department.delete()
+
+    def test_S22_department_verification_history_protection(self):
+        self.sign_in(self.admin)
+        for status in Verification.Status.values:
+            with self.subTest(status=status):
+                obj = Verification.objects.create(user=self.student, real_name='甲', campus_id='20260002',
+                                                  department=self.department, status=status)
+                self.client.post(reverse('department_delete', args=[self.department.pk]))
+                self.assertTrue(Department.objects.filter(pk=self.department.pk).exists())
+                self.assertTrue(Verification.objects.filter(pk=obj.pk).exists())
+                obj.delete()
+        self.assertFalse(AuditLog.objects.filter(action='department.deleted').exists())
+
+    def test_S23_duplicate_department_edit_rejected(self):
+        other = Department.objects.create(name='服务站')
+        self.sign_in(self.admin)
+        response = self.client.post(reverse('department_edit', args=[self.department.pk]),
+                                    {'name': other.name, 'location': '不应保存'})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.department.refresh_from_db()
+        self.assertEqual(self.department.name, '计算机学院')
+        self.assertFalse(AuditLog.objects.filter(action='department.updated').exists())
+
+    def test_S24_notice_other_author_mutation_blocked(self):
+        obj = Notice.objects.create(title='别人的公告', content='保留原文', author=self.admin, published=False)
+        self.sign_in(self.staff)
+        self.assertEqual(self.client.get(reverse('notice_edit', args=[obj.pk])).status_code, 404)
+        for route in ['notice_edit', 'notice_publish', 'notice_withdraw']:
+            with self.subTest(route=route):
+                self.assertEqual(self.client.post(reverse(route, args=[obj.pk]),
+                                 {'title': '篡改', 'content': '篡改内容'}).status_code, 404)
+        obj.refresh_from_db()
+        self.assertEqual(obj.content, '保留原文')
+        self.assertFalse(obj.published)
+        self.assertFalse(AuditLog.objects.filter(action__startswith='notice.').exists())
+
+    def test_S25_archive_privacy(self):
+        obj = Notice.objects.create(title='归档内部公告', content='归档内容ABC', author=self.admin, published=False)
+        for user in [None, self.student, self.staff]:
+            self.client.logout()
+            if user:
+                self.sign_in(user)
+            with self.subTest(user=user):
+                self.assertNotContains(self.client.get('/notices/?manage=1'), obj.content)
+                self.assertNotContains(self.client.get('/'), obj.content)
+
+    def test_S26_notice_edit_xss_and_field_whitelist(self):
+        obj = Notice.objects.create(title='原公告', content='原内容', author=self.staff, published=False)
+        self.sign_in(self.staff)
+        self.client.post(reverse('notice_edit', args=[obj.pk]), {'title': '安全测试',
+                         'content': '<script>alert(42)</script>', 'author': self.admin.pk, 'published': 'on'})
+        obj.refresh_from_db()
+        self.assertEqual(obj.author_id, self.staff.pk)
+        self.assertFalse(obj.published)
+        response = self.client.get('/notices/?manage=1')
+        self.assertContains(response, '&lt;script&gt;alert(42)&lt;/script&gt;')
+        self.assertNotContains(response, '<script>alert(42)</script>')
+
+    def test_S27_management_csrf_and_safe_get(self):
+        obj = Notice.objects.create(title='公告', content='测试', author=self.admin, published=False)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        routes = [('notice_edit', obj.pk), ('notice_publish', obj.pk), ('notice_withdraw', obj.pk),
+                  ('department_edit', self.department.pk), ('department_delete', self.department.pk)]
+        for route, pk in routes:
+            with self.subTest(route=route):
+                self.assertEqual(client.post(reverse(route, args=[pk]), {}).status_code, 403)
+        for route in ['notice_publish', 'notice_withdraw']:
+            self.assertEqual(client.get(reverse(route, args=[obj.pk])).status_code, 405)
+        self.assertEqual(client.get(reverse('department_delete', args=[self.department.pk])).status_code, 200)
+        self.assertTrue(Department.objects.filter(pk=self.department.pk).exists())
+        obj.refresh_from_db()
+        self.assertFalse(obj.published)
+
+    def test_S28_notice_student_mutation_blocked(self):
+        obj = Notice.objects.create(title='公告', content='原文', author=self.student, published=False)
+        self.sign_in()
+        for route in ['notice_edit', 'notice_publish', 'notice_withdraw']:
+            with self.subTest(route=route):
+                self.assertEqual(self.client.post(reverse(route, args=[obj.pk]),
+                                 {'title': '篡改', 'content': '篡改内容'}).status_code, 403)
+        obj.refresh_from_db()
+        self.assertEqual(obj.content, '原文')
+        self.assertFalse(obj.published)
+
+    def test_S29_notice_invalid_edit_no_partial_write(self):
+        obj = Notice.objects.create(title='原公告', content='保留原文', author=self.staff)
+        self.sign_in(self.staff)
+        for data in [{'title': '', 'content': '改写'}, {'title': 'x' * 81, 'content': '改写'},
+                     {'title': '更新', 'content': 'x' * 2001}]:
+            with self.subTest(data_length=len(data['content'])):
+                response = self.client.post(reverse('notice_edit', args=[obj.pk]), data)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context['form'].errors)
+                obj.refresh_from_db()
+                self.assertEqual(obj.title, '原公告')
+                self.assertEqual(obj.content, '保留原文')
+        self.assertFalse(AuditLog.objects.filter(action='notice.updated').exists())
+
+    def test_S30_notice_edit_preserves_interleaved_withdrawal(self):
+        obj = Notice.objects.create(title='公告', content='原文', author=self.staff)
+        self.sign_in(self.staff)
+        validate = NoticeForm.is_valid
+
+        def withdraw_during_edit(form):
+            valid = validate(form)
+            Notice.objects.filter(pk=obj.pk).update(published=False)
+            return valid
+
+        with patch.object(NoticeForm, 'is_valid', withdraw_during_edit):
+            self.client.post(reverse('notice_edit', args=[obj.pk]), {'title': '修订', 'content': '更新内容'})
+        obj.refresh_from_db()
+        self.assertEqual(obj.content, '更新内容')
+        self.assertFalse(obj.published)
+        self.assertNotContains(self.client.get('/notices/'), '更新内容')
