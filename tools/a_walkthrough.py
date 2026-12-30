@@ -123,8 +123,8 @@ def main():
         page.goto(TARGET + '/workspace/')
         page.wait_for_timeout(400)
         shot(page, 'student_workspace_403')
-        if '403' not in page.inner_text('body'):
-            note('student', 'workspace', 'desktop', '越权访问未返回403提示')
+        if '无权限访问' not in page.inner_text('body'):
+            note('student', 'workspace', 'desktop', '越权访问未显示品牌化403页')
         ctx.close()
 
         # ---------- staff ----------
@@ -142,13 +142,13 @@ def main():
         # 越权访问组织页
         page.goto(TARGET + '/organization/')
         page.wait_for_timeout(400)
-        if '403' not in page.inner_text('body'):
-            note('staff', 'organization', 'desktop', '服务管理员访问组织页未被403')
+        if '无权限访问' not in page.inner_text('body'):
+            note('staff', 'organization', 'desktop', '服务管理员访问组织页未被403拦截')
         # 越权访问审计
         page.goto(TARGET + '/audit/')
         page.wait_for_timeout(400)
-        if '403' not in page.inner_text('body'):
-            note('staff', 'audit', 'desktop', '服务管理员访问审计页未被403')
+        if '无权限访问' not in page.inner_text('body'):
+            note('staff', 'audit', 'desktop', '服务管理员访问审计页未被403拦截')
         ctx.close()
 
         # ---------- admin ----------

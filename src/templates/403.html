@@ -1,0 +1,15 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#245b48"><title>{{ title }} · 校园失物招领与可信认证平台</title><link rel="stylesheet" href="{% static 'css/site.css' %}"></head>
+<body class="error-body">
+<main class="error-card">
+  <span class="error-brand">⌂</span>
+  <h1>{{ title }}</h1>
+  <p class="error-msg">{{ message }}</p>
+  <p class="error-sub">如果这是误操作，请返回失物广场或联系服务管理员。</p>
+  <div class="error-actions">
+    <a class="button" href="{% url 'home' %}">返回失物广场</a>
+  </div>
+</main>
+</body>
+</html>

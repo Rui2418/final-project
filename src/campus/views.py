@@ -23,7 +23,7 @@ def role_required(admin=False):
         @login_required
         def wrapper(request, *args, **kwargs):
             if (admin and request.user.role != User.Role.ADMIN) or (not admin and not request.user.is_manager):
-                return HttpResponseForbidden('当前账号没有此操作权限。')
+                return render(request, '403.html', {'title': '无权限访问', 'message': '当前账号没有此操作权限。'}, status=403)
             return view(request, *args, **kwargs)
         return wrapper
     return decorator
@@ -160,7 +160,7 @@ def claim_create(request, pk):
     form = ClaimForm(request.POST)
     item = get_object_or_404(Item, pk=pk, status='open', kind='found')
     if item.publisher_id == request.user.pk:
-        return HttpResponseForbidden('不能认领自己发布的物品。')
+        return render(request, '403.html', {'title': '无法认领', 'message': '不能认领自己发布的物品。'}, status=403)
     if form.is_valid():
         try:
             with transaction.atomic():
@@ -200,7 +200,7 @@ def claim_review(request, pk):
             item = Item.objects.select_for_update().get(pk=item_id)
             claim = Claim.objects.select_for_update().get(pk=pk)
             if claim.applicant_id == request.user.pk:
-                return HttpResponseForbidden('不能审核本人申请。')
+                return render(request, '403.html', {'title': '禁止自审', 'message': '不能审核本人提交的申请。'}, status=403)
             if claim.status != 'pending' or item.status != 'open':
                 messages.error(request, '此申请已处理或物品已关闭。')
             elif form.cleaned_data['decision'] == 'approve' and item.claims.filter(status='approved').exists():
@@ -279,7 +279,7 @@ def verification_review(request, pk):
         with transaction.atomic():
             obj = get_object_or_404(Verification.objects.select_for_update(), pk=pk)
             if obj.user_id == request.user.pk:
-                return HttpResponseForbidden('不能审核本人身份。')
+                return render(request, '403.html', {'title': '禁止自审', 'message': '不能审核本人的身份核验申请。'}, status=403)
             if obj.status != 'pending':
                 messages.error(request, '该申请已经审核。')
             else:
@@ -411,7 +411,7 @@ def department_delete(request, pk):
 def user_edit(request, pk):
     obj = get_object_or_404(User, pk=pk)
     if obj.pk == request.user.pk:
-        return HttpResponseForbidden('请由其他系统管理员变更本人角色和账号状态。')
+        return render(request, '403.html', {'title': '禁止自改', 'message': '请由其他系统管理员变更本人角色和账号状态。'}, status=403)
     form = UserRoleForm(request.POST or None, instance=obj)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
@@ -447,7 +447,7 @@ def leave_review(request, pk):
     with transaction.atomic():
         obj = get_object_or_404(LeaveRequest.objects.select_for_update(), pk=pk)
         if obj.applicant_id == request.user.pk:
-            return HttpResponseForbidden('不能审批本人申请。')
+            return render(request, '403.html', {'title': '禁止自审', 'message': '不能审批本人提交的请假申请。'}, status=403)
         if obj.status != 'pending':
             messages.error(request, '此申请已经审批。')
         else:
@@ -458,3 +458,8 @@ def leave_review(request, pk):
             audit(request, 'leave.' + obj.status, obj.pk)
             messages.success(request, '请假审批已保存。')
     return redirect('dashboard')
+
+
+def page_not_found(request, exception):
+    """品牌化 404 页（handler404；DEBUG=False 时生效）。"""
+    return render(request, '404.html', {'title': '页面走丢了'}, status=404)
