@@ -1,0 +1,32 @@
+[
+  {
+    "role": "student",
+    "page": "leaves",
+    "size": "desktop",
+    "issue": "结束≤开始未显示错误提示"
+  },
+  {
+    "role": "student",
+    "page": "workspace",
+    "size": "desktop",
+    "issue": "越权访问未返回403提示"
+  },
+  {
+    "role": "staff",
+    "page": "organization",
+    "size": "desktop",
+    "issue": "服务管理员访问组织页未被403"
+  },
+  {
+    "role": "staff",
+    "page": "audit",
+    "size": "desktop",
+    "issue": "服务管理员访问审计页未被403"
+  },
+  {
+    "role": "newcomer",
+    "page": "items/new",
+    "size": "desktop",
+    "issue": "未核验用户访问发布页无引导提示"
+  }
+]

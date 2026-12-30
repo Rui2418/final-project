@@ -94,7 +94,7 @@ test_R02_missing_source_and_existing_output_are_rejected (test.test_restore_dril
 test_R03_broken_foreign_keys_fail_the_drill (test.test_restore_drill.RestoreDrillTests.test_R03_broken_foreign_keys_fail_the_drill) ... ok
 
 ----------------------------------------------------------------------
-Ran 66 tests in 10.621s
+Ran 66 tests in 5.938s
 
 OK
 Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
